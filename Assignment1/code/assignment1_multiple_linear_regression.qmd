@@ -1,0 +1,507 @@
+---
+title: "Assignment 1: Multiple Linear Regression"
+author: "Tolina Addisu & Kubra Aliskan & Mads Kamst & Marnix van Luik"
+format:
+  html:
+    embed-resources: true
+---
+
+WORKING GROUP: Week 1 - Instructions
+
+Data processing: Follow the following steps:
+
+1.Raw data: Download the data as .csv and save it in the data folder.
+
+2.Import: Import the data
+
+3.Fix classes: Check the classes (factor/numeric/character)
+
+4.Recode: Represent the missing values as NA
+
+5.Compute: Compute sum scores, mean scores or scales where needed
+
+6.Select & link: Link datasets where needed
+
+7.Ready for analysis
+
+```{r}
+# STEP 1: Load the required packages
+
+library(tidyverse)
+library(here)
+
+
+# STEP 2: Import the raw dataset
+
+rawData <- read.csv(
+  here("data", "icosw3e02_0.csv")
+)
+
+
+# STEP 3: Inspect the raw dataset
+
+dim(rawData)
+glimpse(rawData)
+summary(rawData)
+
+
+# STEP 4: Define a function to recode missing values
+
+recodeMissing <- function(x, missCode = 99) {
+  ifelse(x == missCode, NA, x)
+}
+
+
+# STEP 5: Select relevant variables and clean the data
+
+cleanData <- rawData |>
+  select(
+    yearsCity = w3livedig,     # Outcome: years lived in the city
+    city      = city,          # Predictor 1: city (Munich or Paris)
+    bornCntr  = w3brncntr,     # Predictor 2: born in the country
+    eduYears  = w3eduyrs,      # Predictor 3: years of education
+    birthYear = w3yrbrn,       # Year of birth
+    evalTran  = w3evaltran,    # Predictor 4: public transport evaluation
+    airQual   = w3airqual,     # Predictor 5: air quality evaluation
+    trustMun  = w3trstplt_ic   # Predictor 6: trust in municipality
+  ) |>
+  mutate(
+    # Recode 99 as NA for variables with this missing-value code
+    across(
+      c(yearsCity, eduYears, evalTran, airQual, trustMun),
+      recodeMissing,
+      missCode = 99
+    ),
+    
+    # Recode 9999 as NA for year of birth
+    birthYear = recodeMissing(birthYear, missCode = 9999),
+    
+    # Calculate age using the year 2024
+    age = 2024 - birthYear,
+    
+    # Convert categorical variables into factors
+    city = factor(city),
+    
+    bornCntr = factor(
+      bornCntr,
+      levels = c(1, 2),
+      labels = c("Yes", "No")
+    )
+  ) |>
+  select(-birthYear) |> 
+  na.omit()
+
+
+# STEP 6: Inspect the cleaned dataset
+
+dim(cleanData)
+glimpse(cleanData)
+str(cleanData)
+summary(cleanData)
+
+
+# STEP 7: Save the cleaned dataset
+
+saveRDS(
+  cleanData,
+  here("data", "cleanData_linear.rds")
+)
+```
+
+WORKING GROUP: Week 2 - Instructions
+
+Exploratory analysis (Inspection of relations in data): Follow the following steps:
+
+1.  One variable at a time: Look at distributions and descriptive statistics of the variables we will use:\
+    For continuous data: means, standard deviations, histograms.
+
+    For categorical data: frequency tables, bar charts
+
+2.  Bivariate relationships; Look at relations between the variables:
+
+    Continuous&continuous: scatter plots, correlations
+
+    Continuous&categorical: box plots, group means
+
+```{r}
+#Inspect the dataset for Research Question 1
+
+head(cleanData)
+
+str(cleanData)
+
+summary(cleanData)
+
+#Descriptive statistics for continuous variables
+
+summary(cleanData$yearsCity)
+sd(cleanData$yearsCity, na.rm = TRUE)
+
+summary(cleanData$eduYears)
+sd(cleanData$eduYears, na.rm = TRUE)
+
+summary(cleanData$age)
+sd(cleanData$age, na.rm = TRUE)
+
+summary(cleanData$evalTran)
+sd(cleanData$evalTran, na.rm = TRUE)
+
+summary(cleanData$airQual)
+sd(cleanData$airQual, na.rm = TRUE)
+
+summary(cleanData$trustMun)
+sd(cleanData$trustMun, na.rm = TRUE)
+
+#Histograms
+#Histogram: Distribution of years lived in the city
+
+ggplot(cleanData, aes(x = yearsCity)) +
+  geom_histogram() +
+  labs(
+    x = "Years lived in the city (years)",
+    y = "Frequency",
+    title = "Distribution of Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#Histogram: Distribution of education years
+
+ggplot(cleanData, aes(x = eduYears)) +
+  geom_histogram() +
+  labs(
+    x = "Years of education",
+    y = "Frequency",
+    title = "Distribution of Education Years"
+  ) +
+  theme_minimal()
+
+# Histogram: Distribution of age
+
+ggplot(cleanData, aes(x = age)) +
+  geom_histogram() +
+  labs(
+    x = "Age (years)",
+    y = "Frequency",
+    title = "Distribution of Age"
+  ) +
+  theme_minimal()
+
+
+# Histogram: Distribution of public transport evaluation
+
+ggplot(cleanData, aes(x = evalTran)) +
+  geom_histogram() +
+  labs(
+    x = "Public transport evaluation (0-10)",
+    y = "Frequency",
+    title = "Distribution of Public Transport Evaluation"
+  ) +
+  theme_minimal()
+
+
+# Histogram: Distribution of air quality evaluation
+
+ggplot(cleanData, aes(x = airQual)) +
+  geom_histogram() +
+  labs(
+    x = "Air quality evaluation (0-10)",
+    y = "Frequency",
+    title = "Distribution of Air Quality Evaluation"
+  ) +
+  theme_minimal()
+
+
+# Histogram: Distribution of trust in municipality
+
+ggplot(cleanData, aes(x = trustMun)) +
+  geom_histogram() +
+  labs(
+    x = "Trust in municipality (0-10)",
+    y = "Frequency",
+    title = "Distribution of Trust in Municipality"
+  ) +
+  theme_minimal()
+
+#Categorical variables
+
+# Frequency table for city
+
+table(cleanData$city)
+
+# Frequency table for country of birth
+
+table(cleanData$bornCntr)
+
+#Bar charts
+
+#Bar chart:Distribution of respondents by city
+
+ggplot(cleanData, aes(x = city)) +
+  geom_bar() +
+  labs(
+    x = "City",
+    y = "Frequency",
+    title = "Number of Respondents by City"
+  ) +
+  theme_minimal()
+
+# Bar chart:Distribution of respondents by country of birth
+
+ggplot(cleanData, aes(x = bornCntr)) +
+  geom_bar() +
+  labs(
+    x = "Born in the country",
+    y = "Frequency",
+    title = "Distribution by Country of Birth"
+  ) +
+  theme_minimal()
+
+#Bivariate analysis: Continuous vs. continuous
+
+#Scatter plot: Relationship between yearsCity and eduYears (Outcome: yearsCity & Predictor: eduYears)
+
+ggplot(cleanData, aes(x = eduYears, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Years of education",
+    y = "Years lived in the city",
+    title = "Years of Education and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#Scatter plot: Relationship between yearsCity and age (Outcome: yearsCity & Predictor: age)
+
+ggplot(cleanData, aes(x = age, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Age (years)",
+    y = "Years lived in the city",
+    title = "Age and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#Scatter plot: Relationship between yearsCity and evalTran (Outcome: yearsCity & Predictor: evalTran)
+
+ggplot(cleanData, aes(x = evalTran, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Public transport evaluation (0-10)",
+    y = "Years lived in the city",
+    title = "Public Transport Evaluation and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#Scatter plot: Relationship between yearsCity and airQual (Outcome: yearsCity & Predictor: airQual)
+
+ggplot(cleanData, aes(x = airQual, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Air quality evaluation (0-10)",
+    y = "Years lived in the city",
+    title = "Air Quality Evaluation and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#Scatter plot: Relationship between yearsCity and trustMun (Outcome: yearsCity & Predictor: trustMun)
+
+ggplot(cleanData, aes(x = trustMun, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Trust in municipality (0-10)",
+    y = "Years lived in the city",
+    title = "Trust in Municipality and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#Correlations:
+# Correlation between yearsCity and eduYears
+
+cor(cleanData$yearsCity, cleanData$eduYears)
+
+# Correlation between yearsCity and age
+
+cor(cleanData$yearsCity, cleanData$age)
+
+# Correlation between yearsCity and evalTran
+
+cor(cleanData$yearsCity, cleanData$evalTran)
+
+# Correlation between yearsCity and airQual
+
+cor(cleanData$yearsCity, cleanData$airQual)
+
+# Correlation between yearsCity and trustMun
+
+cor(cleanData$yearsCity, cleanData$trustMun)
+
+#Bivariate analysis: Continuous vs. categorical
+
+# Box plot: Years lived in the city by city (Outcome: yearsCity & Predictor: city)
+
+ggplot(cleanData, aes(x = city, y = yearsCity)) +
+  geom_boxplot() +
+  labs(
+    x = "City",
+    y = "Years lived in the city",
+    title = "Years Lived in the City by City"
+  ) +
+  theme_minimal()
+
+# Box plot: Years lived in the city by country of birth (Outcome: yearsCity & Predictor: bornCntr)
+
+ggplot(cleanData, aes(x = bornCntr, y = yearsCity)) +
+  geom_boxplot() +
+  labs(
+    x = "Born in the country",
+    y = "Years lived in the city",
+    title = "Years Lived in the City by Country of Birth"
+  ) +
+  theme_minimal()
+
+#Compare group means
+
+# Mean years lived in the city by city
+
+cleanData |>
+  group_by(city) |>
+  summarise(
+    mean_yearsCity = mean(yearsCity),
+    sd_yearsCity = sd(yearsCity),
+    n = n()
+  )
+
+# Mean years lived in the city by country of birth
+
+cleanData |>
+  group_by(bornCntr) |>
+  summarise(
+    mean_yearsCity = mean(yearsCity),
+    sd_yearsCity = sd(yearsCity),
+    n = n()
+  )
+
+# Compare the average years lived in Munich and Paris
+
+cleanData |>
+  group_by(city) |>
+  summarise(
+    mean_yearsCity = mean(yearsCity),
+    sd_yearsCity = sd(yearsCity),
+    n = n()
+  )
+
+```
+
+WORKING GROUP: Week 3 - Instructions
+
+Linear regression: Description of the building process, model fit, and model comparison
+
+Simple regression:
+
+Start with your analysis with the following strategy:
+
+For the research question, does it make more sense to focus on prediction or on estimation?
+
+How will we build our model? How does this relate to our research question?
+
+Which predictor do we start with?
+
+Then, fit our first simple linear regression model.
+
+```{r}
+#Research Question for Assignment 1 (Linear Regression Model): Do country of birth, satisfaction in air quality, transport and municipality associated with the number of years a person has lived in a city?
+
+
+#Research Focus: This research question focuses primarily on estimation rather than prediction. The main objective is to examine the relationships between the predictors and the outcome variable, and to understand the direction and magnitude of these relationships. The aim is not primarily to predict the exact number of years a person has lived in a city for new individuals.Therefore, the regression models will be used to estimate the associations between the selected predictors and the number of years lived in the city. 
+
+
+# Simple Linear Regression Model 1
+# Outcome: Years lived in the city
+# Predictor: Air quality satisfaction
+
+model1 <- lm(yearsCity ~ airQual, data = cleanData)
+
+# Display model 1 summary
+
+summary(model1)
+
+#  Visualisation of the First Model: Scatterplot with a linear regression line
+
+ggplot(cleanData, aes(x = airQual, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Air quality satisfaction",
+    y = "Years lived in the city",
+    title = "Air Quality Satisfaction and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#Interpretation of the First Model:
+
+#Results are as follows:
+  
+#The estimated coefficient for airQual is 0.02104.
+
+#The p-value is 0.937, which is much more bigger than 0.05.This association is not statistically significant
+
+#The R-squared value is 0.000007618. The R-squared value indicates that the model explains only approximately 0.00076% of the variation in years lived in the city. Therefore, air quality satisfaction alone does not explain the variation in the number of years respondents have lived in the city.
+```
+
+WORKING GROUP: Week 4 - Instructions
+
+Multiple linear regression: Follow the following steps:
+
+1.Finalize the model:
+
+Add more predictors to the model.
+
+Test interaction terms.
+
+Explain the logic for the order in which you add predictors: is the focus on prediction or on estimation?
+
+Describe the model estimates, model fit, and model comparison procedure( including moderation)
+
+2.Assumptions & Diagnostics:
+
+Check:Testing of model assumptions, checking for influential cases.
+
+Change the data or model if needed: Violation found? Act upon it and/or reflect on what it means for the results. Report what has changed and why?
+
+Refit and check again.
+
+3.Interpretation(Substantive interpretation of the final mode). Interpret the final model after all changes have been made.
+
+Give a substantive interpretation: Substantively interpret the regression coefficients: what do the coefficients mean in the context of the data and variables.
+
+Answers to the research questions.
+
+```{r}
+
+```
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).
