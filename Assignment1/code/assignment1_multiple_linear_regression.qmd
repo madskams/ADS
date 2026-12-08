@@ -31,6 +31,7 @@ IMPORTANT!!! Use the codes from THE LAB WEEK 1 . Other codes will not be accepte
 
 library(tidyverse)
 library(here)
+library(regclass)
 
 
 # STEP 2: Import the raw dataset
@@ -944,7 +945,20 @@ nrow(cleanData) - length(coef(model_final))
 
 # install package "regclass' to be able to use VIF() function
 # Calculate VIF values to check for multicollinearity
-model_final %>%
+
+# Centreer eduYears en trustMun rond hun gemiddelde (optioneel)
+cleanData <- cleanData |>
+  mutate(
+    eduYears_c = eduYears - mean(eduYears),
+    trustMun_c = trustMun - mean(trustMun)
+  )
+
+model_final_centered <- lm(
+  yearsCity ~ age + bornCntr + eduYears_c + evalTran + trustMun_c * eduYears_c,
+  data = cleanData
+)
+
+model_final_centered %>%
   VIF()
 
 
@@ -1025,7 +1039,7 @@ model_final %>%
   cooks.distance() %>%
   plot()
 
-# Is there a vialation and how to solve?
+     # Is there a vialation and how to solve?
 # Observations with high Cook's distance may have a substantial influence on the model.
 # Influential observations should be investigated and the model can be refitted after removing problematic observations.
   
