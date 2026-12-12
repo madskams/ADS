@@ -19,11 +19,13 @@ format:
 
 # Introduction
 
-The dataset used in this assignment is *ICOS Cities Wave 3 edition 2.0* (`icosw3e02_0`), obtained from the [European Social Survey (ESS) Data Portal](https://ess.sikt.no/en/datafile/f3d3917b-f27b-4d46-86aa-bf9978fb3041?tab=0&elems=de8336de-0a0c-41d5-83ee-01599b41240a). Based on this dataset, the following research question was formulated:
+The dataset used in this assignment is *ICOS Cities Wave 3 edition 2.0* (`icosw3e02_0`), obtained from the [European Social Survey (ESS) Data Portal](https://ess.sikt.no/en/datafile/f3d3917b-f27b-4d46-86aa-bf9978fb3041?tab=0&elems=de8336de-0a0c-41d5-83ee-01599b41240a). This research was conducted by the European Social Survey (ESS) in 2023 and 2024. The respondents are inhabitants of either Munich or Paris. The surveys main focus is climate change, but next to that all kind of questions are asked about satisfaction with their city and society, energy consumption, transportation, and politics. Combined with background questions about respondents way of living and societal status, the reasearch aims to measure the public opinion on environmental issues and green policies. The research is conducted in three waves, of which our dataset was the third wave.
+
+Based on multiple questioned parameters in this dataset, the following research question was formulated:
 
 *Do residents' age, education level, country of birth, and satisfaction with air quality, transport, and the municipality have an association with the number of years they have lived in a city?*
 
-To investigate this question, one outcome variable and seven predictor variables were selected from the dataset. The outcome variable represents the number of years a respondent has lived in a city, while the predictors represent personal characteristics, the city where the respondent lives, and their evaluations and trust.
+To investigate this question, one outcome variable and seven predictor variables were selected from the dataset. The outcome variable represents the number of years a respondent has lived in a city, while the predictors represent personal characteristics, the city where the respondent lives, and their satisfaction with their environment in a broad sense.
 
 The selected variables are described below:
 
@@ -59,18 +61,14 @@ The data processing procedure consisted of several steps to prepare the dataset 
 
 library(tidyverse)
 library(here)
+library(knitr)
+library(kableExtra)
 
 # Import the raw dataset
 
 rawData <- read.csv(
   here("data", "icosw3e02_0.csv")
 )
-
-# Inspect the raw dataset
-
-dim(rawData)
-glimpse(rawData)
-summary(rawData)
 
 # Define a function to recode missing values
 
@@ -82,14 +80,14 @@ recodeMissing <- function(x, missCode = 99) {
 
 cleanData <- rawData |>
   select(
-    yearsCity = w3livedig,     # Outcome: years lived in the city
-    city      = city,          # Predictor 1: city (Munich or Paris)
+    yearsCity = w3livedig,     # Outcome    : years lived in the city
+    city      = city,          # Predictor 1: city of residence (Munich or Paris)
     bornCntr  = w3brncntr,     # Predictor 2: born in the country
-    eduYears  = w3eduyrs,      # Predictor 3: years of education
-    birthYear = w3yrbrn,       # Year of birth
-    evalTran  = w3evaltran,    # Predictor 4: public transport evaluation
-    airQual   = w3airqual,     # Predictor 5: air quality evaluation
-    trustMun  = w3trstplt_ic   # Predictor 6: trust in municipality
+    eduYears  = w3eduyrs,      # Predictor 3: amount of years of education
+    birthYear = w3yrbrn,       # Predictor 4: year of birth -> age
+    evalTran  = w3evaltran,    # Predictor 5: satisfaction with public transport
+    airQual   = w3airqual,     # Predictor 6: satisfaction with air quality
+    trustMun  = w3trstplt_ic   # Predictor 7: trust in municipality
   ) |>
   mutate(
     # Recode 99 as NA for variables with this missing-value code
@@ -119,10 +117,7 @@ cleanData <- rawData |>
 
 # Inspect the cleaned dataset
 
-dim(cleanData)
 glimpse(cleanData)
-str(cleanData)
-summary(cleanData)
 
 # Save the cleaned dataset
 
@@ -138,12 +133,322 @@ saveRDS(
 
 Descriptive statistics were calculated to examine the main characteristics of the variables used in the analysis. For continuous variables, summary statistics such as means, standard deviations, minimums, and maximums were examined. For categorical variables, frequency tables were used to show the number of respondents in each category. Correlations and group means were also examined to explore relationships between variables.
 
+### Years lived in the city
+
+The main variable `w3livedig` represents the amount of years a respondent has lived in their place of residency. We want to predict this variable, it is the outcome of our linear regression model. The variable is of type integer.
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = yearsCity)) +
+  geom_histogram(binwidth = 1) +
+  geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
+  labs(
+    x = "Years lived in the city",
+    y = "Frequency",
+    title = "Distribution of Years lived in the city"
+  ) +
+  theme_minimal()
+
+x <- cleanData$yearsCity
+q <- quantile(x, na.rm = TRUE)
+
+tab_x <- table(x)
+mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
+
+kable(data.frame(
+  `Data points`  = sum(!is.na(x)),
+  Minimum        = min(x, na.rm = TRUE),
+  `1st quartile` = q[2],
+  Mode           = mode_x,
+  Median         = median(x, na.rm = TRUE),
+  Mean           = mean(x, na.rm = TRUE),
+  `3rd quartile` = q[4],
+  Maximum        = max(x, na.rm = TRUE),
+  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  check.names = FALSE
+), digits = 2, row.names = FALSE, caption = "Years lived in the city") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+What we see is a positively skewed distribution, in which more than half of the respondents have a residence time shorter than 27 years. The asymmetry is also visible in the median being lower than the mean. There is a good range of residence times, spanning human lifetimes.
+
+### City of residence
+
+The variable `city` represents the city of residence. Because the survey was conducted in only two cities, Munich and Paris, the value of this variable could be transformed to a factor.
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = city)) +
+  geom_bar() +
+  labs(
+    x = "City of residence",
+    y = "Frequency",
+    title = "Distribution of city of residence"
+  ) +
+  theme_minimal()
+
+tab <- as.data.frame(table(cleanData$city))
+names(tab) <- c("City", "Frequency")
+
+tab$Percent <- round(100 * tab$Frequency / sum(tab$Frequency), 1)
+
+kable(tab, row.names = FALSE, caption = "Respondents per City of residence") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+There are more respondents to the survey who live in Munich. However, the skewed distribution is expected not to have too much of a difference for the analysis.
+For a next research: does this has to do with German behaviour (more law-abiding, more dutiful)? Or were more people out of Munich contacted for the research?
+
+### Born in country
+
+The variable `w3brncntr` represents whether people are born in the country of residence. The corresponding countries are Germany for the city of Munich, and France for the city of Paris. However, the variable only registers a positive (Yes) or negative (No) response. The variable is transformed to type factor.
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = bornCntr)) +
+  geom_bar() +
+  labs(
+    x = "Born in country of residence",
+    y = "Frequency",
+    title = "Distribution of Born in country of residence"
+  ) +
+  theme_minimal()
+
+tab <- as.data.frame(table(cleanData$bornCntr))
+names(tab) <- c("Born in country of residence", "Frequency")
+
+tab$Percent <- round(100 * tab$Frequency / sum(tab$Frequency), 1)
+
+kable(tab, row.names = FALSE, caption = "Respondents per Born in country of residence") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+As can be seen in the table and graph above, a large portion of the respondents is born in their country of residence.
+
+### Amount of years of education
+
+The variable `w3eduyrs`
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = eduYears)) +
+  geom_histogram(binwidth = 1) +
+  # geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
+  labs(
+    x = "Amount of years of education",
+    y = "Frequency",
+    title = "Distribution of Amount of years of education"
+  ) +
+  theme_minimal()
+
+x <- cleanData$eduYears
+q <- quantile(x, na.rm = TRUE)
+
+tab_x <- table(x)
+mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
+
+kable(data.frame(
+  `Data points`  = sum(!is.na(x)),
+  Minimum        = min(x, na.rm = TRUE),
+  `1st quartile` = q[2],
+  Mode           = mode_x,
+  Median         = median(x, na.rm = TRUE),
+  Mean           = mean(x, na.rm = TRUE),
+  `3rd quartile` = q[4],
+  Maximum        = max(x, na.rm = TRUE),
+  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  check.names = FALSE
+), digits = 2, row.names = FALSE, caption = "Amount of years of education") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+### Age
+
+The variable `w3yrbrn` transformed to age
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = age)) +
+  geom_histogram(binwidth = 1) +
+  geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
+  labs(
+    x = "Age",
+    y = "Frequency",
+    title = "Distribution of Age"
+  ) +
+  theme_minimal()
+
+x <- cleanData$age
+q <- quantile(x, na.rm = TRUE)
+
+tab_x <- table(x)
+mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
+
+kable(data.frame(
+  `Data points`  = sum(!is.na(x)),
+  Minimum        = min(x, na.rm = TRUE),
+  `1st quartile` = q[2],
+  Mode           = mode_x,
+  Median         = median(x, na.rm = TRUE),
+  Mean           = mean(x, na.rm = TRUE),
+  `3rd quartile` = q[4],
+  Maximum        = max(x, na.rm = TRUE),
+  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  check.names = FALSE
+), digits = 2, row.names = FALSE, caption = "Age") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+### Satisfaction with public transport
+
+The variable `w3evaltran`
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = evalTran)) +
+  geom_histogram(binwidth = 1) +
+  # geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
+  labs(
+    x = "Satisfaction with public transport",
+    y = "Frequency",
+    title = "Distribution of Satisfaction with public transport"
+  ) +
+  theme_minimal()
+
+x <- cleanData$evalTran
+q <- quantile(x, na.rm = TRUE)
+
+tab_x <- table(x)
+mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
+
+kable(data.frame(
+  `Data points`  = sum(!is.na(x)),
+  Minimum        = min(x, na.rm = TRUE),
+  `1st quartile` = q[2],
+  Mode           = mode_x,
+  Median         = median(x, na.rm = TRUE),
+  Mean           = mean(x, na.rm = TRUE),
+  `3rd quartile` = q[4],
+  Maximum        = max(x, na.rm = TRUE),
+  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  check.names = FALSE
+), digits = 2, row.names = FALSE, caption = "Satisfaction with public transport") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+### Satisfaction with air quality
+
+The variable `w3airqual` 
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = airQual)) +
+  geom_histogram(binwidth = 1) +
+  # geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
+  labs(
+    x = "Satisfaction with air quality",
+    y = "Frequency",
+    title = "Distribution of Satisfaction with air quality"
+  ) +
+  theme_minimal()
+
+x <- cleanData$airQual
+q <- quantile(x, na.rm = TRUE)
+
+tab_x <- table(x)
+mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
+
+kable(data.frame(
+  `Data points`  = sum(!is.na(x)),
+  Minimum        = min(x, na.rm = TRUE),
+  `1st quartile` = q[2],
+  Mode           = mode_x,
+  Median         = median(x, na.rm = TRUE),
+  Mean           = mean(x, na.rm = TRUE),
+  `3rd quartile` = q[4],
+  Maximum        = max(x, na.rm = TRUE),
+  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  check.names = FALSE
+), digits = 2, row.names = FALSE, caption = "Satisfaction with air quality") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+### Trust in municipality
+
+The variable `w3trstplt_ic` 
+
+```{r}
+#| echo: false
+#| message: false
+
+ggplot(cleanData, aes(x = trustMun)) +
+  geom_histogram(binwidth = 1) +
+  # geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
+  labs(
+    x = "Trust in municipality",
+    y = "Frequency",
+    title = "Distribution of Trust in municipality"
+  ) +
+  theme_minimal()
+
+x <- cleanData$trustMun
+q <- quantile(x, na.rm = TRUE)
+
+tab_x <- table(x)
+mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
+
+kable(data.frame(
+  `Data points`  = sum(!is.na(x)),
+  Minimum        = min(x, na.rm = TRUE),
+  `1st quartile` = q[2],
+  Mode           = mode_x,
+  Median         = median(x, na.rm = TRUE),
+  Mean           = mean(x, na.rm = TRUE),
+  `3rd quartile` = q[4],
+  Maximum        = max(x, na.rm = TRUE),
+  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  check.names = FALSE
+), digits = 2, row.names = FALSE, caption = "Trust in municipality") |>
+  kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
+
+
+```
+
+## Old tabs
+
 ### **Initial data inspection**
 
 ```{r}
 # Inspect the dataset 
-head(cleanData)
-str(cleanData)
+
 summary(cleanData)
 ```
 
@@ -187,7 +492,7 @@ table(cleanData$city)
 table(cleanData$bornCntr)
 ```
 
-### **Correlations**
+## Correlations
 
 It has been used to see the correlations between a continuous variable and another continuous variable.
 
@@ -258,116 +563,6 @@ cleanData |>
 ## Data Visualization
 
 Graphs were created to explore the distributions of individual variables and the relationships between the outcome and predictor variables. Histograms were used for continuous variables, while bar charts were used for categorical variables. Scatter plots were used to visualize relationships between continuous variables, and box plots were used to compare the number of years lived in the city across different groups.
-
-### **Histograms**
-
-They have been used to illustrate the continuous variables.
-
-```{r}
-#| message: false
-
-# Histograms:
-# Histogram: Distribution of years lived in the city
-
-ggplot(cleanData, aes(x = yearsCity)) +
-  geom_histogram() +
-  labs(
-    x = "Years lived in the city (years)",
-    y = "Frequency",
-    title = "Distribution of Years Lived in the City"
-  ) +
-  theme_minimal()
-
-# Histogram: Distribution of education years
-
-ggplot(cleanData, aes(x = eduYears)) +
-  geom_histogram() +
-  labs(
-    x = "Years of education",
-    y = "Frequency",
-    title = "Distribution of Education Years"
-  ) +
-  theme_minimal()
-
-# Histogram: Distribution of age
-
-ggplot(cleanData, aes(x = age)) +
-  geom_histogram() +
-  labs(
-    x = "Age (years)",
-    y = "Frequency",
-    title = "Distribution of Age"
-  ) +
-  theme_minimal()
-
-
-# Histogram: Distribution of public transport evaluation
-
-ggplot(cleanData, aes(x = evalTran)) +
-  geom_histogram() +
-  labs(
-    x = "Public transport evaluation (0-10)",
-    y = "Frequency",
-    title = "Distribution of Public Transport Evaluation"
-  ) +
-  theme_minimal()
-
-
-# Histogram: Distribution of air quality evaluation
-
-ggplot(cleanData, aes(x = airQual)) +
-  geom_histogram() +
-  labs(
-    x = "Air quality evaluation (0-10)",
-    y = "Frequency",
-    title = "Distribution of Air Quality Evaluation"
-  ) +
-  theme_minimal()
-
-
-# Histogram: Distribution of trust in municipality
-
-ggplot(cleanData, aes(x = trustMun)) +
-  geom_histogram() +
-  labs(
-    x = "Trust in municipality (0-10)",
-    y = "Frequency",
-    title = "Distribution of Trust in Municipality"
-  ) +
-  theme_minimal()
-```
-
-### **Bar charts**
-
-They have been used to illustrate the categorical variables.
-
-```{r}
-#| message: false
-
-# Bar charts
-
-# Bar chart:Distribution of respondents by city
-
-ggplot(cleanData, aes(x = city)) +
-  geom_bar() +
-  labs(
-    x = "City",
-    y = "Frequency",
-    title = "Number of Respondents by City"
-  ) +
-  theme_minimal()
-
-# Bar chart:Distribution of respondents by country of birth
-
-ggplot(cleanData, aes(x = bornCntr)) +
-  geom_bar() +
-  labs(
-    x = "Born in the country",
-    y = "Frequency",
-    title = "Distribution by Country of Birth"
-  ) +
-  theme_minimal()
-```
 
 ### **Scatter plots**
 
