@@ -11,7 +11,7 @@ format:
     toc: true
     toc-title: "Table of Content"
     toc-location: left
-    toc-depth: 5
+    toc-depth: 15
     number-sections: true
     smooth-scroll: true
     embed-resources: true
@@ -19,11 +19,11 @@ format:
 
 # Introduction
 
-The dataset used in this assignment is *ICOS Cities Wave 3 edition 2.0* (`icosw3e02_0`), obtained from the [European Social Survey (ESS) Data Portal](https://ess.sikt.no/en/datafile/f3d3917b-f27b-4d46-86aa-bf9978fb3041?tab=0&elems=de8336de-0a0c-41d5-83ee-01599b41240a). This research was conducted by the European Social Survey (ESS) in 2023 and 2024. The respondents are inhabitants of either Munich or Paris. The surveys main focus is climate change, but next to that all kind of questions are asked about satisfaction with their city and society, energy consumption, transportation, and politics. Combined with background questions about respondents way of living and societal status, the reasearch aims to measure the public opinion on environmental issues and green policies. The research is conducted in three waves, of which our dataset was the third wave.
+The dataset used in this assignment is *ICOS Cities Wave 3 edition 2.0* (`icosw3e02_0`), obtained from the [European Social Survey (ESS) Data Portal](https://ess.sikt.no/en/datafile/f3d3917b-f27b-4d46-86aa-bf9978fb3041?tab=0&elems=de8336de-0a0c-41d5-83ee-01599b41240a). This research was conducted by the European Social Survey (ESS) in 2023 and 2024. The respondents are inhabitants of either Munich or Paris. The surveys main focus is climate change, but next to that all kind of questions are asked about satisfaction with their city and society, energy consumption, transportation, and politics. Combined with background questions about respondents way of living and societal status, the reasearch aims to measure the public opinion on environmental issues and green policies. The research is conducted in three waves, of which our dataset was the third wave. This wave was surveyed in 2024.
 
 Based on multiple questioned parameters in this dataset, the following research question was formulated:
 
-*Do residents' age, education level, country of birth, and satisfaction with air quality, transport, and the municipality have an association with the number of years they have lived in a city?*
+*Do residents' age, education level, country of birth, and evaluation of air quality, transport, and the municipality have an association with the number of years they have lived in a city?*
 
 To investigate this question, one outcome variable and seven predictor variables were selected from the dataset. The outcome variable represents the number of years a respondent has lived in a city, while the predictors represent personal characteristics, the city where the respondent lives, and their satisfaction with their environment in a broad sense.
 
@@ -85,8 +85,8 @@ cleanData <- rawData |>
     bornCntr  = w3brncntr,     # Predictor 2: born in the country
     eduYears  = w3eduyrs,      # Predictor 3: amount of years of education
     birthYear = w3yrbrn,       # Predictor 4: year of birth -> age
-    evalTran  = w3evaltran,    # Predictor 5: satisfaction with public transport
-    airQual   = w3airqual,     # Predictor 6: satisfaction with air quality
+    evalTran  = w3evaltran,    # Predictor 5: evaluation of public transport
+    airQual   = w3airqual,     # Predictor 6: evaluation of air quality
     trustMun  = w3trstplt_ic   # Predictor 7: trust in municipality
   ) |>
   mutate(
@@ -131,7 +131,7 @@ saveRDS(
 
 ## Summary Statistics
 
-Descriptive statistics were calculated to examine the main characteristics of the variables used in the analysis. For continuous variables, summary statistics such as means, standard deviations, minimums, and maximums were examined. For categorical variables, frequency tables were used to show the number of respondents in each category. Correlations and group means were also examined to explore relationships between variables.
+Descriptive statistics were calculated to examine the main characteristics of the variables used in the analysis. For continuous variables, summary statistics such as means, standard deviations, minimums, and maximums were examined. For categorical variables, frequency tables were used to show the number of respondents in each category.
 
 ### Years lived in the city
 
@@ -140,6 +140,8 @@ The main variable `w3livedig` represents the amount of years a respondent has li
 ```{r}
 #| echo: false
 #| message: false
+
+# Histogram plot of distribution
 
 ggplot(cleanData, aes(x = yearsCity)) +
   geom_histogram(binwidth = 1) +
@@ -151,8 +153,9 @@ ggplot(cleanData, aes(x = yearsCity)) +
   ) +
   theme_minimal()
 
+# Table with statistics
+
 x <- cleanData$yearsCity
-q <- quantile(x, na.rm = TRUE)
 
 tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
@@ -160,11 +163,11 @@ mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 kable(data.frame(
   `Data points`  = sum(!is.na(x)),
   Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = q[2],
+  `1st quartile` = quantile(x, na.rm = TRUE)[2],
   Mode           = mode_x,
   Median         = median(x, na.rm = TRUE),
   Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = q[4],
+  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
   Maximum        = max(x, na.rm = TRUE),
   `Std. Dev.`    = sd(x, na.rm = TRUE),
   check.names = FALSE
@@ -184,6 +187,8 @@ The variable `city` represents the city of residence. Because the survey was con
 #| echo: false
 #| message: false
 
+# Histogram plot of distribution
+
 ggplot(cleanData, aes(x = city)) +
   geom_bar() +
   labs(
@@ -192,6 +197,8 @@ ggplot(cleanData, aes(x = city)) +
     title = "Distribution of city of residence"
   ) +
   theme_minimal()
+
+# Table with counts
 
 tab <- as.data.frame(table(cleanData$city))
 names(tab) <- c("City", "Frequency")
@@ -207,13 +214,15 @@ kable(tab, row.names = FALSE, caption = "Respondents per City of residence") |>
 There are more respondents to the survey who live in Munich. However, the skewed distribution is expected not to have too much of a difference for the analysis.
 For a next research: does this has to do with German behaviour (more law-abiding, more dutiful)? Or were more people out of Munich contacted for the research?
 
-### Born in country
+### Born in country of residence
 
 The variable `w3brncntr` represents whether people are born in the country of residence. The corresponding countries are Germany for the city of Munich, and France for the city of Paris. However, the variable only registers a positive (Yes) or negative (No) response. The variable is transformed to type factor.
 
 ```{r}
 #| echo: false
 #| message: false
+
+# Histogram plot of distribution
 
 ggplot(cleanData, aes(x = bornCntr)) +
   geom_bar() +
@@ -223,6 +232,8 @@ ggplot(cleanData, aes(x = bornCntr)) +
     title = "Distribution of Born in country of residence"
   ) +
   theme_minimal()
+
+# Table with counts
 
 tab <- as.data.frame(table(cleanData$bornCntr))
 names(tab) <- c("Born in country of residence", "Frequency")
@@ -237,26 +248,29 @@ kable(tab, row.names = FALSE, caption = "Respondents per Born in country of resi
 
 As can be seen in the table and graph above, a large portion of the respondents is born in their country of residence.
 
-### Amount of years of education
+### Years of education
 
-The variable `w3eduyrs`
+The variable `w3eduyrs` represents the amount of full-time education years a respondent has completed. Part-time education is represented in full-time equivalents. Compulsory education is included in the variable. 
 
 ```{r}
 #| echo: false
 #| message: false
 
+# Histogram plot of distribution
+
 ggplot(cleanData, aes(x = eduYears)) +
   geom_histogram(binwidth = 1) +
   # geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
   labs(
-    x = "Amount of years of education",
+    x = "Years of education",
     y = "Frequency",
-    title = "Distribution of Amount of years of education"
+    title = "Distribution of Years of education"
   ) +
   theme_minimal()
 
+# Table with statistics
+
 x <- cleanData$eduYears
-q <- quantile(x, na.rm = TRUE)
 
 tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
@@ -264,27 +278,31 @@ mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 kable(data.frame(
   `Data points`  = sum(!is.na(x)),
   Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = q[2],
+  `1st quartile` = quantile(x, na.rm = TRUE)[2],
   Mode           = mode_x,
   Median         = median(x, na.rm = TRUE),
   Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = q[4],
+  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
   Maximum        = max(x, na.rm = TRUE),
   `Std. Dev.`    = sd(x, na.rm = TRUE),
   check.names = FALSE
-), digits = 2, row.names = FALSE, caption = "Amount of years of education") |>
+), digits = 2, row.names = FALSE, caption = "Years of education") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 
 
 ```
 
+We can clearly see that the amount of years of education is normally distributed around 16 to 17 years of education. The largest portion of the data is also clustered around this amount of education. Only a few have had less than 10 years of education, or more than 22. 
+
 ### Age
 
-The variable `w3yrbrn` transformed to age
+The variable `w3yrbrn` represented the year in which the respondent was born. Because the survey was donee in 2024, this could be transformed to the age of the respondent. The age has a level of detail of one year, since only the year of birth was used. The variable is of type integer.
 
 ```{r}
 #| echo: false
 #| message: false
+
+# Histogram plot of distribution
 
 ggplot(cleanData, aes(x = age)) +
   geom_histogram(binwidth = 1) +
@@ -296,8 +314,9 @@ ggplot(cleanData, aes(x = age)) +
   ) +
   theme_minimal()
 
+# Table with statistics
+
 x <- cleanData$age
-q <- quantile(x, na.rm = TRUE)
 
 tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
@@ -305,11 +324,11 @@ mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 kable(data.frame(
   `Data points`  = sum(!is.na(x)),
   Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = q[2],
+  `1st quartile` = quantile(x, na.rm = TRUE)[2],
   Mode           = mode_x,
   Median         = median(x, na.rm = TRUE),
   Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = q[4],
+  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
   Maximum        = max(x, na.rm = TRUE),
   `Std. Dev.`    = sd(x, na.rm = TRUE),
   check.names = FALSE
@@ -319,26 +338,34 @@ kable(data.frame(
 
 ```
 
-### Satisfaction with public transport
+This distribution is not normally distributed. It is asymmetric, skewed to the right, but also slightly bimodal. On the right, the distribution has no tail, on the left, there is some tail. Overall, most ages are sufficiently represented. Despite the fact that there are not that many respondents aged older than 80, this is the age of the strong and it is expected that fewer people reach this age, which results in fewer responses.
 
-The variable `w3evaltran`
+The absence of a tail on the left side is possibly caused by the way the survey is conducted. The respondents are invited to the research by letter invitations. If the survey addresses the main occupant of the house on the adres, children living with their parents are not represented. Or, if the survey adreses adults and is a follow-up research, in which people are followed over the course of some time, it could be that only residents of the cities who were adults at the time of the first wave (2023) could be invited. This dataset being the third wave, only people one year (and a few months) older than 18 years are reached by the survey, leading to a lower cut-off limit of 19 years.
+
+
+### Evaluation of public transport
+
+The variable `w3evaltran` evaluates the evaluation of public transport. The variable is categorical, because respondents answer with an integer between 0 and 10, but can be considered as continuous because of the amount of categories (10). An answer of 0 is considered extremely bad, an answer of 10 is considered extremely good.
 
 ```{r}
 #| echo: false
 #| message: false
+
+# Histogram plot of distribution
 
 ggplot(cleanData, aes(x = evalTran)) +
   geom_histogram(binwidth = 1) +
   # geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
   labs(
-    x = "Satisfaction with public transport",
+    x = "Evaluation of public transport",
     y = "Frequency",
-    title = "Distribution of Satisfaction with public transport"
+    title = "Distribution of Evaluation of public transport"
   ) +
   theme_minimal()
 
+# Table with statistics
+
 x <- cleanData$evalTran
-q <- quantile(x, na.rm = TRUE)
 
 tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
@@ -346,40 +373,45 @@ mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 kable(data.frame(
   `Data points`  = sum(!is.na(x)),
   Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = q[2],
+  `1st quartile` = quantile(x, na.rm = TRUE)[2],
   Mode           = mode_x,
   Median         = median(x, na.rm = TRUE),
   Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = q[4],
+  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
   Maximum        = max(x, na.rm = TRUE),
   `Std. Dev.`    = sd(x, na.rm = TRUE),
   check.names = FALSE
-), digits = 2, row.names = FALSE, caption = "Satisfaction with public transport") |>
+), digits = 2, row.names = FALSE, caption = "Evaluation of public transport") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 
 
 ```
 
-### Satisfaction with air quality
+The distribution is skewed tot the left. We see that overall, the people tend to rate the public transport as moderately sufficient. The mode, median and mean are all slightly above the middle. However, there is still a large group of respondents who consider public transport to be insufficient, or even extremely bad.
 
-The variable `w3airqual` 
+### Evaluation of air quality
+
+The variable `w3airqual` represents the evaluation of air quality in the city of residence. As the public transport evaluation, the variable is categorical, but can be considered continuous because of the amount of categories. An answer of 0 is considered extremely bad, an answer of 10 is considered extremely good.
 
 ```{r}
 #| echo: false
 #| message: false
+
+# Histogram plot of distribution
 
 ggplot(cleanData, aes(x = airQual)) +
   geom_histogram(binwidth = 1) +
   # geom_density(aes(y = after_stat(count)), color = "red", linewidth = 1) +
   labs(
-    x = "Satisfaction with air quality",
+    x = "Evaluation of air quality",
     y = "Frequency",
-    title = "Distribution of Satisfaction with air quality"
+    title = "Distribution of Evaluation of air quality"
   ) +
   theme_minimal()
 
+# Table with statistics
+
 x <- cleanData$airQual
-q <- quantile(x, na.rm = TRUE)
 
 tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
@@ -387,27 +419,31 @@ mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 kable(data.frame(
   `Data points`  = sum(!is.na(x)),
   Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = q[2],
+  `1st quartile` = quantile(x, na.rm = TRUE)[2],
   Mode           = mode_x,
   Median         = median(x, na.rm = TRUE),
   Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = q[4],
+  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
   Maximum        = max(x, na.rm = TRUE),
   `Std. Dev.`    = sd(x, na.rm = TRUE),
   check.names = FALSE
-), digits = 2, row.names = FALSE, caption = "Satisfaction with air quality") |>
+), digits = 2, row.names = FALSE, caption = "Evaluation of air quality") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 
 
 ```
 
+The distribution is quite normally distributed. Overall, people consider the air quality to be mediocre, not extremely bad, but not extremely good either. The answers are spread out over all the categories.
+
 ### Trust in municipality
 
-The variable `w3trstplt_ic` 
+The variable `w3trstplt_ic` represents the evaluation of trust in the institution of the municipality of the city of residence. As the public transport and air quality evaluation, the variable is categorical, but can be considered continuous because of the amount of categories. An answer of 0 is considered extremely bad, an answer of 10 is considered extremely good.
 
 ```{r}
 #| echo: false
 #| message: false
+
+# Histogram plot of distribution
 
 ggplot(cleanData, aes(x = trustMun)) +
   geom_histogram(binwidth = 1) +
@@ -419,8 +455,9 @@ ggplot(cleanData, aes(x = trustMun)) +
   ) +
   theme_minimal()
 
+# Table with statistics
+
 x <- cleanData$trustMun
-q <- quantile(x, na.rm = TRUE)
 
 tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
@@ -428,11 +465,11 @@ mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 kable(data.frame(
   `Data points`  = sum(!is.na(x)),
   Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = q[2],
+  `1st quartile` = quantile(x, na.rm = TRUE)[2],
   Mode           = mode_x,
   Median         = median(x, na.rm = TRUE),
   Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = q[4],
+  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
   Maximum        = max(x, na.rm = TRUE),
   `Std. Dev.`    = sd(x, na.rm = TRUE),
   check.names = FALSE
@@ -442,92 +479,28 @@ kable(data.frame(
 
 ```
 
-## Old tabs
-
-### **Initial data inspection**
-
-```{r}
-# Inspect the dataset 
-
-summary(cleanData)
-```
-
-### **Descriptive statistics**
-
-It has been used for continuous variables
-
-```{r}
-# Descriptive statistics for continuous variables:
-summary(cleanData$yearsCity)
-sd(cleanData$yearsCity, na.rm = TRUE)
-
-summary(cleanData$eduYears)
-sd(cleanData$eduYears, na.rm = TRUE)
-
-summary(cleanData$age)
-sd(cleanData$age, na.rm = TRUE)
-
-summary(cleanData$evalTran)
-sd(cleanData$evalTran, na.rm = TRUE)
-
-summary(cleanData$airQual)
-sd(cleanData$airQual, na.rm = TRUE)
-
-summary(cleanData$trustMun)
-sd(cleanData$trustMun, na.rm = TRUE)
-```
-
-### **Frequency tables**
-
-It has been used for categorical variables
-
-```{r}
-# Categorical variables
-# Frequency table for city
-
-table(cleanData$city)
-
-# Frequency table for country of birth
-
-table(cleanData$bornCntr)
-```
+The distribution is slightly skewed to the left. Most people trust their municipality sufficient, however, there is a baseline of people distrusting their municipality institutions. 
 
 ## Correlations
 
-It has been used to see the correlations between a continuous variable and another continuous variable.
+Graphs were created to explore the  relationships between the outcome and predictor variables. Scatter plots were used to visualize relationships between continuous variables, and box plots were used to compare the number of years lived in the city across different groups.
+
+### Years lived in the city by City of residence
 
 ```{r}
-# Correlations:
-# Correlation between yearsCity and eduYears
-
-cor(cleanData$yearsCity, cleanData$eduYears)
-
-# Correlation between yearsCity and age
-
-cor(cleanData$yearsCity, cleanData$age)
-
-# Correlation between yearsCity and evalTran
-
-cor(cleanData$yearsCity, cleanData$evalTran)
-
-# Correlation between yearsCity and airQual
-
-cor(cleanData$yearsCity, cleanData$airQual)
-
-# Correlation between yearsCity and trustMun
-
-cor(cleanData$yearsCity, cleanData$trustMun)
-
-```
-
-### **Group means**
-
-It has been used to see the relations between continuous variable vs. categorical variables
-
-```{r}
+#| echo: false
 #| message: false
 
-# Compare group means
+# Box plot: Years lived in the city by city
+# 
+ggplot(cleanData, aes(x = city, y = yearsCity)) +
+  geom_boxplot() +
+  labs(
+    x = "City",
+    y = "Years lived in the city",
+    title = "Years Lived in the City by City"
+  ) +
+  theme_minimal()
 
 # Mean years lived in the city by city
 
@@ -539,6 +512,26 @@ cleanData |>
     n = n()
   )
 
+
+```
+
+### Years lived in the city by Born in country of residence
+
+```{r}
+#| echo: false
+#| message: false
+
+# Box plot: Years lived in the city by Born in country of residence
+
+ggplot(cleanData, aes(x = bornCntr, y = yearsCity)) +
+  geom_boxplot() +
+  labs(
+    x = "Born in country of residence",
+    y = "Years lived in the city",
+    title = "Years lived in the city by Born in country of residence"
+  ) +
+  theme_minimal()
+
 # Mean years lived in the city by country of birth
 
 cleanData |>
@@ -549,182 +542,140 @@ cleanData |>
     n = n()
   )
 
-# Compare the average years lived in Munich and Paris
 
-cleanData |>
-  group_by(city) |>
-  summarise(
-    mean_yearsCity = mean(yearsCity),
-    sd_yearsCity = sd(yearsCity),
-    n = n()
-  )
 ```
 
-## Data Visualization
-
-Graphs were created to explore the distributions of individual variables and the relationships between the outcome and predictor variables. Histograms were used for continuous variables, while bar charts were used for categorical variables. Scatter plots were used to visualize relationships between continuous variables, and box plots were used to compare the number of years lived in the city across different groups.
-
-### **Scatter plots**
-
-They have been used to illustrate bivariate analysis: Continuous vs. continuous variables.
+### Years lived in the city vs. Years of education
 
 ```{r}
+#| echo: false
 #| message: false
 
-# Bivariate analysis: Continuous vs. continuous
-
-# Scatter plot: Relationship between yearsCity and eduYears (Outcome: yearsCity & Predictor: eduYears)
+# Scatter plot: Relationship between yearsCity and eduYears
 
 ggplot(cleanData, aes(x = eduYears, y = yearsCity)) +
   geom_point() +
   geom_smooth(method = "loess", se = FALSE) +
+  geom_smooth(method = "lm", se = TRUE) +
   labs(
     x = "Years of education",
     y = "Years lived in the city",
-    title = "Years of Education and Years Lived in the City"
+    title = "Years of education and Years lived in the city"
   ) +
   theme_minimal()
 
-#  OPTION 2: Choose which one is better
+# Correlation between yearsCity and eduYears
 
-ggplot(cleanData, aes(x = eduYears, y = yearsCity)) +
-  geom_point() +
-  geom_smooth(method = "lm", se = TRUE) +
-  labs(
-    x = "Education Years",
-    y = "Years lived in the city",
-    title = "Education Years and Years Lived in the City"
-  ) +
-  theme_minimal()
+cor(cleanData$yearsCity, cleanData$eduYears)
 
-# Scatter plot: Relationship between yearsCity and age (Outcome: yearsCity & Predictor: age)
+
+```
+
+### Years lived in the city vs. Age
+
+```{r}
+#| echo: false
+#| message: false
+
+# Scatter plot: Relationship between yearsCity and age
 
 ggplot(cleanData, aes(x = age, y = yearsCity)) +
   geom_point() +
   geom_smooth(method = "loess", se = FALSE) +
-  labs(
-    x = "Age (years)",
-    y = "Years lived in the city",
-    title = "Age and Years Lived in the City"
-  ) +
-  theme_minimal()
-
-#  OPTION 2: Choose which one is better. 
-
-ggplot(cleanData, aes(x = age, y = yearsCity)) +
-  geom_point() +
   geom_smooth(method = "lm", se = TRUE) +
   labs(
     x = "Age",
     y = "Years lived in the city",
-    title = "Age and Years Lived in the City"
+    title = "Age and Years lived in the city"
   ) +
   theme_minimal()
 
-# Scatter plot: Relationship between yearsCity and evalTran (Outcome: yearsCity & Predictor: evalTran)
+# Correlation between yearsCity and age
 
-ggplot(cleanData, aes(x = evalTran, y = yearsCity)) +
-  geom_point() +
-  geom_smooth(method = "loess", se = FALSE) +
-  labs(
-    x = "Public transport evaluation (0-10)",
-    y = "Years lived in the city",
-    title = "Public Transport Evaluation and Years Lived in the City"
-  ) +
-  theme_minimal()
+cor(cleanData$yearsCity, cleanData$age)
 
-# Option2: Choose which one is better
 
-ggplot(cleanData, aes(x = evalTran, y = yearsCity)) +
-  geom_point() +
-  geom_smooth(method = "lm", se = TRUE) +
-  labs(
-    x = "Public Transport",
-    y = "Years lived in the city",
-    title = "Public Transport and Years Lived in the City"
-  ) +
-  theme_minimal()
-
-# Scatter plot: Relationship between yearsCity and airQual (Outcome: yearsCity & Predictor: airQual)
-
-ggplot(cleanData, aes(x = airQual, y = yearsCity)) +
-  geom_point() +
-  geom_smooth(method = "loess", se = FALSE) +
-  labs(
-    x = "Air quality evaluation (0-10)",
-    y = "Years lived in the city",
-    title = "Air Quality Evaluation and Years Lived in the City"
-  ) +
-  theme_minimal()
-
-#  Option 2: Choose which one is better
-
-ggplot(cleanData, aes(x = airQual, y = yearsCity)) +
-  geom_point() +
-  geom_smooth(method = "lm", se = TRUE) +
-  labs(
-    x = "Air Quality",
-    y = "Years lived in the city",
-    title = "Air Quality and Years Lived in the City"
-  ) +
-  theme_minimal()
-
-# Scatter plot: Relationship between yearsCity and trustMun (Outcome: yearsCity & Predictor: trustMun)
-
-ggplot(cleanData, aes(x = trustMun, y = yearsCity)) +
-  geom_point() +
-  geom_smooth(method = "loess", se = FALSE) +
-  labs(
-    x = "Trust in municipality (0-10)",
-    y = "Years lived in the city",
-    title = "Trust in Municipality and Years Lived in the City"
-  ) +
-  theme_minimal()
-
-# Option 2: Choose which one is better
-
-ggplot(cleanData, aes(x = trustMun, y = yearsCity)) +
-  geom_point() +
-  geom_smooth(method = "lm", se = TRUE) +
-  labs(
-    x = "Trust in Municipality",
-    y = "Years lived in the city",
-    title = "Trust in Municipality and Years Lived in the City"
-  ) +
-  theme_minimal()
 ```
 
-### **Box plots**
-
-They have been used to illustrate bivariate analysis: Continuous vs. categorical variables.
+### Years lived in the city vs. Evaluation of public transport
 
 ```{r}
+#| echo: false
 #| message: false
 
-# Bivariate analysis: Continuous vs. categorical
+# Scatter plot: Relationship between yearsCity and evalTran
 
-# Box plot: Years lived in the city by city (Outcome: yearsCity & Predictor: city)
-
-ggplot(cleanData, aes(x = city, y = yearsCity)) +
-  geom_boxplot() +
+ggplot(cleanData, aes(x = evalTran, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  geom_smooth(method = "lm", se = TRUE) +
   labs(
-    x = "City",
+    x = "Evaluation of public transport (0-10)",
     y = "Years lived in the city",
-    title = "Years Lived in the City by City"
+    title = "Evaluation of public transport and Years lived in the city"
   ) +
   theme_minimal()
 
-# Box plot: Years lived in the city by country of birth (Outcome: yearsCity & Predictor: bornCntr)
+# Correlation between yearsCity and evalTran
 
-ggplot(cleanData, aes(x = bornCntr, y = yearsCity)) +
-  geom_boxplot() +
-  labs(
-    x = "Born in the country",
-    y = "Years lived in the city",
-    title = "Years Lived in the City by Country of Birth"
-  ) +
-  theme_minimal()
+cor(cleanData$yearsCity, cleanData$evalTran)
+
+
 ```
+
+### Years lived in the city vs. Evaluation of air quality
+
+```{r}
+#| echo: false
+#| message: false
+
+# Scatter plot: Relationship between yearsCity and airQual
+
+ggplot(cleanData, aes(x = airQual, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Evaluation of air quality (0-10)",
+    y = "Years lived in the city",
+    title = "Evaluation of air quality and Years lived in the city"
+  ) +
+  theme_minimal()
+
+# Correlation between yearsCity and airQual
+
+cor(cleanData$yearsCity, cleanData$airQual)
+
+
+```
+
+### Years lived in the city vs. Trust in minicipality
+
+```{r}
+#| echo: false
+#| message: false
+
+# Scatter plot: Relationship between yearsCity and trustMun
+
+ggplot(cleanData, aes(x = trustMun, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Trust in municipality",
+    y = "Years lived in the city",
+    title = "Trust in minicipality and Years lived in the city"
+  ) +
+  theme_minimal()
+
+# Correlation between yearsCity and trustMun
+
+cor(cleanData$yearsCity, cleanData$trustMun)
+
+
+```
+
+
 
 # Linear Regression
 
@@ -1181,7 +1132,7 @@ model_final_centered %>%
 ```{r}
 # 4. Constant, finite error variance (Homoscedasticity)
 # Check whether the error variance is constant
-model_final %>%
+model_final_centered %>%
   plot(1)
 
 # there is a violation but we do not know to solve?
@@ -1198,7 +1149,7 @@ serial dependence, clustering
 # 5. Independent errors
 # Check error independence based on the data structure and research design.
 
-# Is there a vialation and how to solve?
+# Is there a violation and how to solve?
 # Temporal dependence can be checked using autocorrelation, while clustered data can be examined using ICC.
 # Multilevel models can account for clustered data, while time-series models can account for temporal dependence.
 ```
@@ -1208,10 +1159,10 @@ serial dependence, clustering
 ```{r}
 # 6. Normally distributed errors
 # Check whether the residuals are normally distributed
-model_final %>%
+model_final_centered %>%
   plot(2)
 
-# Is there a vialation and how to solve?
+# Is there a violation and how to solve?
 # Normality is more important in small samples and for calculating prediction intervals.
 # A transformation of the outcome variable may improve the normality of the residuals.
 ```
@@ -1233,7 +1184,7 @@ model_final %>%
 ```{r}
 # 1. Outliers
 # Identify potential outliers using studentized residuals
-model_final %>%
+model_final_centered %>%
   rstudent() %>%
   plot()
 
@@ -1247,11 +1198,11 @@ model_final %>%
 ```{r}
 # 2. High-leverage observations
 # Identify observations with high leverage values
-model_final %>%
+model_final_centered %>%
   hatvalues() %>%
   plot()
 
-# Is there a vialation and how to solve?
+# Is there a violation and how to solve?
 # Observations with high leverage have unusual predictor values but are not necessarily problematic.
 # High-leverage observations should be investigated for their influence on the model.
 ```
@@ -1263,9 +1214,10 @@ Influence of the model
 ```{r}
 # 3. Influence on the model – Cook's distance
 # Check the influence of observations using Cook's distance
-model_final %>%
+model_final_centered %>%
   cooks.distance() %>%
   plot()
+which.max(cooks.distance(model_final_centered))
 
 # Is there a vialation and how to solve?
 # Observations with high Cook's distance may have a substantial influence on the model.
@@ -1277,29 +1229,30 @@ model_final %>%
 ```{r}
 # 4. DFBETAS
 # Check the influence of observations on the intercept
-plot(dfbetas(model_final)[,1],
+plot(dfbetas(model_final_centered)[,1],
      main = "Intercept")
 
 # Check the influence of observations on the slope
-plot(dfbetas(model_final)[,2],
+plot(dfbetas(model_final_centered)[,2],
      main = "Slope")
 
 # Is there a vialation and how to solve?
 # Observations with extreme DFBETAS values may strongly influence individual regression coefficients.
 # Influential observations should be investigated and their impact on the regression coefficients should be evaluated
 
-# Observation number 438 can be an outlier as seen as outliner more than oner graps in the influence of the model graphs. 
+# Observation number 438 can be an outlier as seen as outlier more than one graphs in the influence of the model graphs. 
 
-# We are not sure if the observation number 438, Noor told us it is an gre area. Teherefore, first we will exclude this observation form the model then compare it to the one without excluding it. If there is no big difference we will use the data includes the result of the observation number 438 as heer is no big difference. If there si a big difference we will interpret the both case. 
+# We are not sure if the observation number 438, Noor told us it is an gre area. Therefore, first we will exclude this observation form the model then compare it to the one without excluding it. If there is no big difference we will use the data includes the result of the observation number 438 as heer is no big difference. If there si a big difference we will interpret the both case. 
 
 # Remove the observation 438 from the dataset
 cleanData2 <- cleanData[-438,]
+cleanData3 <- cleanData2[-424,]
 
 # Create a new model after removing observation 438
 
 model_final_observation_removed <- lm(
   yearsCity ~ age + bornCntr + eduYears_c + evalTran + trustMun_c * eduYears_c,
-  data = cleanData2
+  data = cleanData3
 )
 
 # Compare both models 
@@ -1307,6 +1260,7 @@ summary(model_final_centered)
 summary(model_final_observation_removed)
 
 #interpret which model is better and why?
+#Comparing the summary of models with and without the influential observations, coefficients have changed slightly, and the distribution, particularly the minimum value. However, there is no much change in the standard errors and R2. Thus, we did not get a significantly better model by cleaning the data (removing the influential observations). Finally, we decided to include the observations in our final analysis.
 
 ```
 
