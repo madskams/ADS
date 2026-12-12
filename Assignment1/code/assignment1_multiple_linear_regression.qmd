@@ -1,0 +1,1122 @@
+---
+title: "Assignment 1: Multiple Linear Regression"
+author: 
+  - name: "Tolina Addisu"
+  - name: "Kübra Alışkan"
+  - name: "Mads Kamst"
+  - name: "Marnix van Luik"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-title: "Table of Content"
+    toc-location: left
+    toc-depth: 5
+    number-sections: true
+    smooth-scroll: true
+    embed-resources: true
+---
+
+# Introduction
+
+The dataset used in this assignment is *ICOS Cities Wave 3 edition 2.0* (`icosw3e02_0`), obtained from the [European Social Survey (ESS) Data Portal](https://ess.sikt.no/en/datafile/f3d3917b-f27b-4d46-86aa-bf9978fb3041?tab=0&elems=de8336de-0a0c-41d5-83ee-01599b41240a). Based on this dataset, the following research question was formulated:
+
+*Do residents' age, education level, country of birth, and satisfaction with air quality, transport, and the municipality have an association with the number of years they have lived in a city?*
+
+To investigate this question, one outcome variable and seven predictor variables were selected from the dataset. The outcome variable represents the number of years a respondent has lived in a city, while the predictors represent personal characteristics, the city where the respondent lives, and their evaluations and trust.
+
+The selected variables are described below:
+
+**Outcome variable**
+
+`w3livedig` Number of years the respondent has lived in the city
+
+**Predictor variables**
+
+`w3yrbrn` Respondent's year of birth
+
+`w3eduyrs` Total number of years of education completed by the respondent
+
+`city` Name of the city where the respondent lives (Munich or Paris)
+
+`w3brncntr` Whether the respondent was born in the country
+
+`w3evaltran` Respondent's evaluation of public transport
+
+`w3airqual` Respondent's evaluation of air quality
+
+`w3trstplt_ic` Respondent's level of trust in the municipality
+
+# Data Processing
+
+The data processing procedure consisted of several steps to prepare the dataset for analysis. First, the raw data was downloaded in CSV format and saved in the `data` folder. Next, the dataset was imported into R. The variables needed for the research question were selected and renamed for easier interpretation. Missing values were recoded as `NA`, and the respondent's age was calculated using their year of birth. Categorical variables were converted into factors, and observations containing missing values were removed. Finally, the cleaned dataset was saved and prepared for the subsequent analysis.
+
+```{r}
+#| message: false
+#| warning: false 
+ 
+# Load the required packages
+
+library(tidyverse)
+library(here)
+
+# Import the raw dataset
+
+rawData <- read.csv(
+  here("data", "icosw3e02_0.csv")
+)
+
+# Inspect the raw dataset
+
+dim(rawData)
+glimpse(rawData)
+summary(rawData)
+
+# Define a function to recode missing values
+
+recodeMissing <- function(x, missCode = 99) {
+  ifelse(x == missCode, NA, x)
+}
+
+# Select relevant variables and clean the data
+
+cleanData <- rawData |>
+  select(
+    yearsCity = w3livedig,     # Outcome: years lived in the city
+    city      = city,          # Predictor 1: city (Munich or Paris)
+    bornCntr  = w3brncntr,     # Predictor 2: born in the country
+    eduYears  = w3eduyrs,      # Predictor 3: years of education
+    birthYear = w3yrbrn,       # Year of birth
+    evalTran  = w3evaltran,    # Predictor 4: public transport evaluation
+    airQual   = w3airqual,     # Predictor 5: air quality evaluation
+    trustMun  = w3trstplt_ic   # Predictor 6: trust in municipality
+  ) |>
+  mutate(
+    # Recode 99 as NA for variables with this missing-value code
+    across(
+      c(yearsCity, eduYears, evalTran, airQual, trustMun),
+      recodeMissing,
+      missCode = 99
+    ),
+    
+    # Recode 9999 as NA for year of birth
+    birthYear = recodeMissing(birthYear, missCode = 9999),
+    
+    # Calculate age using the year 2024
+    age = 2024 - birthYear,
+    
+    # Convert categorical variables into factors
+    city = factor(city),
+    
+    bornCntr = factor(
+      bornCntr,
+      levels = c(1, 2),
+      labels = c("Yes", "No")
+    )
+  ) |>
+  select(-birthYear) |> 
+  na.omit()
+
+# Inspect the cleaned dataset
+
+dim(cleanData)
+glimpse(cleanData)
+str(cleanData)
+summary(cleanData)
+
+# Save the cleaned dataset
+
+saveRDS(
+  cleanData,
+  here("data", "cleanData_linear.rds")
+)
+```
+
+# Exploratory Data Analysis
+
+## Summary Statistics
+
+Descriptive statistics were calculated to examine the main characteristics of the variables used in the analysis. For continuous variables, summary statistics such as means, standard deviations, minimums, and maximums were examined. For categorical variables, frequency tables were used to show the number of respondents in each category. Correlations and group means were also examined to explore relationships between variables.
+
+### **Initial data inspection**
+
+```{r}
+# Inspect the dataset 
+head(cleanData)
+str(cleanData)
+summary(cleanData)
+```
+
+### **Descriptive statistics**
+
+It has been used for continuous variables
+
+```{r}
+# Descriptive statistics for continuous variables:
+summary(cleanData$yearsCity)
+sd(cleanData$yearsCity, na.rm = TRUE)
+
+summary(cleanData$eduYears)
+sd(cleanData$eduYears, na.rm = TRUE)
+
+summary(cleanData$age)
+sd(cleanData$age, na.rm = TRUE)
+
+summary(cleanData$evalTran)
+sd(cleanData$evalTran, na.rm = TRUE)
+
+summary(cleanData$airQual)
+sd(cleanData$airQual, na.rm = TRUE)
+
+summary(cleanData$trustMun)
+sd(cleanData$trustMun, na.rm = TRUE)
+```
+
+### **Frequency tables**
+
+It has been used for categorical variables
+
+```{r}
+# Categorical variables
+# Frequency table for city
+
+table(cleanData$city)
+
+# Frequency table for country of birth
+
+table(cleanData$bornCntr)
+```
+
+### **Correlations**
+
+It has been used to see the correlations between a continuous variable and another continuous variable.
+
+```{r}
+# Correlations:
+# Correlation between yearsCity and eduYears
+
+cor(cleanData$yearsCity, cleanData$eduYears)
+
+# Correlation between yearsCity and age
+
+cor(cleanData$yearsCity, cleanData$age)
+
+# Correlation between yearsCity and evalTran
+
+cor(cleanData$yearsCity, cleanData$evalTran)
+
+# Correlation between yearsCity and airQual
+
+cor(cleanData$yearsCity, cleanData$airQual)
+
+# Correlation between yearsCity and trustMun
+
+cor(cleanData$yearsCity, cleanData$trustMun)
+
+```
+
+### **Group means**
+
+It has been used to see the relations between continuous variable vs. categorical variables
+
+```{r}
+#| message: false
+
+# Compare group means
+
+# Mean years lived in the city by city
+
+cleanData |>
+  group_by(city) |>
+  summarise(
+    mean_yearsCity = mean(yearsCity),
+    sd_yearsCity = sd(yearsCity),
+    n = n()
+  )
+
+# Mean years lived in the city by country of birth
+
+cleanData |>
+  group_by(bornCntr) |>
+  summarise(
+    mean_yearsCity = mean(yearsCity),
+    sd_yearsCity = sd(yearsCity),
+    n = n()
+  )
+
+# Compare the average years lived in Munich and Paris
+
+cleanData |>
+  group_by(city) |>
+  summarise(
+    mean_yearsCity = mean(yearsCity),
+    sd_yearsCity = sd(yearsCity),
+    n = n()
+  )
+```
+
+## Data Visualization
+
+Graphs were created to explore the distributions of individual variables and the relationships between the outcome and predictor variables. Histograms were used for continuous variables, while bar charts were used for categorical variables. Scatter plots were used to visualize relationships between continuous variables, and box plots were used to compare the number of years lived in the city across different groups.
+
+### **Histograms**
+
+They have been used to illustrate the continuous variables.
+
+```{r}
+#| message: false
+
+# Histograms:
+# Histogram: Distribution of years lived in the city
+
+ggplot(cleanData, aes(x = yearsCity)) +
+  geom_histogram() +
+  labs(
+    x = "Years lived in the city (years)",
+    y = "Frequency",
+    title = "Distribution of Years Lived in the City"
+  ) +
+  theme_minimal()
+
+# Histogram: Distribution of education years
+
+ggplot(cleanData, aes(x = eduYears)) +
+  geom_histogram() +
+  labs(
+    x = "Years of education",
+    y = "Frequency",
+    title = "Distribution of Education Years"
+  ) +
+  theme_minimal()
+
+# Histogram: Distribution of age
+
+ggplot(cleanData, aes(x = age)) +
+  geom_histogram() +
+  labs(
+    x = "Age (years)",
+    y = "Frequency",
+    title = "Distribution of Age"
+  ) +
+  theme_minimal()
+
+
+# Histogram: Distribution of public transport evaluation
+
+ggplot(cleanData, aes(x = evalTran)) +
+  geom_histogram() +
+  labs(
+    x = "Public transport evaluation (0-10)",
+    y = "Frequency",
+    title = "Distribution of Public Transport Evaluation"
+  ) +
+  theme_minimal()
+
+
+# Histogram: Distribution of air quality evaluation
+
+ggplot(cleanData, aes(x = airQual)) +
+  geom_histogram() +
+  labs(
+    x = "Air quality evaluation (0-10)",
+    y = "Frequency",
+    title = "Distribution of Air Quality Evaluation"
+  ) +
+  theme_minimal()
+
+
+# Histogram: Distribution of trust in municipality
+
+ggplot(cleanData, aes(x = trustMun)) +
+  geom_histogram() +
+  labs(
+    x = "Trust in municipality (0-10)",
+    y = "Frequency",
+    title = "Distribution of Trust in Municipality"
+  ) +
+  theme_minimal()
+```
+
+### **Bar charts**
+
+They have been used to illustrate the categorical variables.
+
+```{r}
+#| message: false
+
+# Bar charts
+
+# Bar chart:Distribution of respondents by city
+
+ggplot(cleanData, aes(x = city)) +
+  geom_bar() +
+  labs(
+    x = "City",
+    y = "Frequency",
+    title = "Number of Respondents by City"
+  ) +
+  theme_minimal()
+
+# Bar chart:Distribution of respondents by country of birth
+
+ggplot(cleanData, aes(x = bornCntr)) +
+  geom_bar() +
+  labs(
+    x = "Born in the country",
+    y = "Frequency",
+    title = "Distribution by Country of Birth"
+  ) +
+  theme_minimal()
+```
+
+### **Scatter plots**
+
+They have been used to illustrate bivariate analysis: Continuous vs. continuous variables.
+
+```{r}
+#| message: false
+
+# Bivariate analysis: Continuous vs. continuous
+
+# Scatter plot: Relationship between yearsCity and eduYears (Outcome: yearsCity & Predictor: eduYears)
+
+ggplot(cleanData, aes(x = eduYears, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Years of education",
+    y = "Years lived in the city",
+    title = "Years of Education and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#  OPTION 2: Choose which one is better
+
+ggplot(cleanData, aes(x = eduYears, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Education Years",
+    y = "Years lived in the city",
+    title = "Education Years and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+# Scatter plot: Relationship between yearsCity and age (Outcome: yearsCity & Predictor: age)
+
+ggplot(cleanData, aes(x = age, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Age (years)",
+    y = "Years lived in the city",
+    title = "Age and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#  OPTION 2: Choose which one is better. 
+
+ggplot(cleanData, aes(x = age, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Age",
+    y = "Years lived in the city",
+    title = "Age and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+# Scatter plot: Relationship between yearsCity and evalTran (Outcome: yearsCity & Predictor: evalTran)
+
+ggplot(cleanData, aes(x = evalTran, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Public transport evaluation (0-10)",
+    y = "Years lived in the city",
+    title = "Public Transport Evaluation and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+# Option2: Choose which one is better
+
+ggplot(cleanData, aes(x = evalTran, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Public Transport",
+    y = "Years lived in the city",
+    title = "Public Transport and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+# Scatter plot: Relationship between yearsCity and airQual (Outcome: yearsCity & Predictor: airQual)
+
+ggplot(cleanData, aes(x = airQual, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Air quality evaluation (0-10)",
+    y = "Years lived in the city",
+    title = "Air Quality Evaluation and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+#  Option 2: Choose which one is better
+
+ggplot(cleanData, aes(x = airQual, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Air Quality",
+    y = "Years lived in the city",
+    title = "Air Quality and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+# Scatter plot: Relationship between yearsCity and trustMun (Outcome: yearsCity & Predictor: trustMun)
+
+ggplot(cleanData, aes(x = trustMun, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE) +
+  labs(
+    x = "Trust in municipality (0-10)",
+    y = "Years lived in the city",
+    title = "Trust in Municipality and Years Lived in the City"
+  ) +
+  theme_minimal()
+
+# Option 2: Choose which one is better
+
+ggplot(cleanData, aes(x = trustMun, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    x = "Trust in Municipality",
+    y = "Years lived in the city",
+    title = "Trust in Municipality and Years Lived in the City"
+  ) +
+  theme_minimal()
+```
+
+### **Box plots**
+
+They have been used to illustrate bivariate analysis: Continuous vs. categorical variables.
+
+```{r}
+#| message: false
+
+# Bivariate analysis: Continuous vs. categorical
+
+# Box plot: Years lived in the city by city (Outcome: yearsCity & Predictor: city)
+
+ggplot(cleanData, aes(x = city, y = yearsCity)) +
+  geom_boxplot() +
+  labs(
+    x = "City",
+    y = "Years lived in the city",
+    title = "Years Lived in the City by City"
+  ) +
+  theme_minimal()
+
+# Box plot: Years lived in the city by country of birth (Outcome: yearsCity & Predictor: bornCntr)
+
+ggplot(cleanData, aes(x = bornCntr, y = yearsCity)) +
+  geom_boxplot() +
+  labs(
+    x = "Born in the country",
+    y = "Years lived in the city",
+    title = "Years Lived in the City by Country of Birth"
+  ) +
+  theme_minimal()
+```
+
+# Linear Regression
+
+## Simple Linear Regression Models
+
+WORKING GROUP: Week 2 - Instructions
+
+Linear regression: Description of the building process, model fit, and model comparison
+
+Simple regression:
+
+Start with your analysis with the following strategy:
+
+For the research question, does it make more sense to focus on prediction or on estimation?
+
+How will we build our model? How does this relate to our research question?
+
+Which predictor do we start with?
+
+Then, fit our first simple linear regression model.
+
+```{r}
+#| message: false
+
+# Research Question for Assignment 1 (Linear Regression Model): Do country of birth, satisfaction in air quality, transport and municipality associated with the number of years a person has lived in a city?
+
+
+# Research Focus: This research question focuses primarily on estimation rather than prediction. The main objective is to examine the relationships between the predictors and the outcome variable, and to understand the direction and magnitude of these relationships. The aim is not primarily to predict the exact number of years a person has lived in a city for new individuals.Therefore, the regression models will be used to estimate the associations between the selected predictors and the number of years lived in the city. 
+
+# SIMPLE LINEAR REGRESSION MODELS (model1-model7): Please see the 7 single linear regression models below, which have been created for 7 predictors.
+
+
+# Simple Linear Regression Model 1
+# Outcome: Years lived in the city
+# Predictor: Age
+
+model1 <- lm(yearsCity ~ age, data = cleanData)
+
+# Display model 1 summary
+
+summary(model1)
+
+# Interpretation of Model 1:
+
+# The estimated coefficient for age is 0.75840.This means that when age increases by one year, the number of years a person has lived in the city is expected to increase by approximately 0.76 years, on average.
+
+# The p-value is lower than 2e-16, which is much lower than alpha = 0.05. Therefore, this association is statistically significant.
+
+# The R-squared value is 0.4562. This means that the model explains approximately 45.62% of the variation in years lived in the city.Therefore, age is positively associated with the number of years respondents have lived in the city. Older respondents tend to have lived longer in the city.
+
+
+# Simple Linear Regression Model 2
+# Outcome: Years lived in the city
+# Predictor: Born in country
+
+model2 <- lm(yearsCity ~ bornCntr, data = cleanData)
+
+# Display model 2 summary
+
+summary(model2)
+
+# Interpretation of Model 2:
+
+# The estimated coefficient for bornCntrNo is -8.1787. This means that people who were not born in the country are expected to have lived in the city approximately 8.18 years less than people who were born in the country, on average.
+
+# The p-value is 0.0000187, which is much lower than alpha = 0.05. Therefore, this association is statistically significant.
+
+# The R-squared value is 0.02211. This means that the model explains approximately 2.21% of the variation in years lived in the city.
+
+# Therefore, being born in the country is associated with the number of years respondents have lived in the city.
+
+
+# Simple Linear Regression Model 3
+# Outcome: Years lived in the city
+# Predictor: Education Years
+
+model3 <- lm(yearsCity ~ eduYears, data = cleanData)
+
+# Display model 3 summary
+
+summary(model3)
+
+# Interpretation of Model 3:
+
+# The estimated coefficient for eduYears is -0.7008. This means that when the number of years of full-time education increases by one year, the number of years a person has lived in the city is expected to decrease by approximately 0.70 years, on average.
+
+# The p-value is 0.00000877, which is much lower than significance level alpha = 0.05. Therefore, this association is statistically significant.
+
+# The R-squared value is 0.02383. This means that the model explains approximately 2.38% of the variation in years lived in the city. Therefore, education years are associated with the number of years respondents have lived in the city.
+
+
+# Simple Linear Regression Model 4
+# Outcome: Years lived in the city
+# Predictor: Trust in municipality
+
+model4 <- lm(yearsCity ~ trustMun, data = cleanData)
+
+# Display model 4 summary
+
+summary(model4)
+
+
+# Interpretation of Model 4:
+
+# The estimated coefficient for trustMun is -0.7641. This means that when trust in the municipality increases by one unit, the number of years a person has lived in the city is expected to decrease by approximately 0.76 years, on average.
+
+# The p-value is 0.00452, which is lower than significance level alpha = 0.05. Therefore, this association is statistically significant.
+
+# The R-squared value is 0.009788. This means that the model explains approximately 0.98% of the variation in years lived in the city. Therefore, trust in the municipality is associated with the number of years respondents have lived in the city.
+
+
+# Simple Linear Regression Model 5
+# Outcome: Years lived in the city
+# Predictor: Publlic Transport
+
+model5 <- lm(yearsCity ~ evalTran, data = cleanData)
+
+# Display model 5 summary
+
+summary(model5)
+
+# Interpretation of Model 5:
+
+# The estimated coefficient for evalTran is -0.6305. This means that when satisfaction with public transport increases by one unit, the number of years a person has lived in the city is expected to decrease by approximately 0.63 years, on average.
+
+# The p-value is 0.0157, which is lower than significance level alpha = 0.05. Therefore, this association is statistically significant.
+
+# The R-squared value is 0.007102. This means that the model explains approximately 0.71% of the variation in years lived in the city. Therefore, public transport evaluation is associated with the number of years respondents have lived in the city.
+
+
+# Simple Linear Regression Model 6
+# Outcome: Years lived in the city
+# Predictor: City Name
+
+model6 <- lm(yearsCity ~ city, data = cleanData)
+
+# Display model 6 summary
+
+summary(model6)
+
+# Interpretation of Model 6:
+
+# The estimated coefficient for cityParis is 0.6912. This means that people living in Paris are expected to have lived in the city approximately 0.69 years longer than people living in Munich, on average.
+
+# The p-value is 0.605, which is higher than significance level alpha = 0.05. Therefore, this association is NOT statistically significant.
+
+# The R-squared value is 0.0003267. This means that the model explains approximately 0.03267% of the variation in years lived in the city. Therefore, city name alone does not explain the variation in the number of years respondents have lived in the city.
+
+# Simple Linear Regression Model 7
+# Outcome: Years lived in the city
+# Predictor: Air quality 
+
+model7 <- lm(yearsCity ~ airQual, data = cleanData)
+
+# Display model 7 summary
+
+summary(model7)
+
+
+# Interpretation of Model 7:
+
+# The estimated coefficient for airQual is 0.02104.This means that when satisfaction with air quality increases by one unit, the number of years a person has lived in the city is expected to increase by approximately 0.02 years, on average.
+
+# The p-value is 0.937, which is much higher than significance level alpha = 0.05. Therefore, this association is NOT statistically significant.
+
+# The R-squared value is 0.000007618. This means that the model explains approximately 0.00076% of the variation in years lived in the city. Therefore, air quality satisfaction alone does not explain the variation in the number of years respondents have lived in the city.
+```
+
+## Multiple Linear Regression Models
+
+WORKING GROUP: Week 3 - Instructions
+
+Multiple linear regression: Follow the following steps:
+
+- **Add more predictors** to your model
+
+- Don’t forget to also test **interaction terms**!
+
+- Explain the **logic for the order** in which you add predictors: is your focus on **prediction** or on **estimation**?
+
+- **Compare** your models and interpret the **model fit** statistics
+
+- **Present output efficiently:** can you create “custom” tables or figures?
+
+- **Only show what matters:** everything you output should be important and needs to be interpreted
+
+- **Annotate your code:** can you explain what happens in each line?
+
+```{r}
+#MULTIPLE LINEAR REGRESSION MODELS(modela-modelf): Please see the 6 multiple linear regression models below, which have been created by using 2 or 3 predictors:
+
+# Multiple Linear Regression Model a
+# Outcome: Years lived in the city
+# 1st Predictor: Age 
+# 2nd Predictor: Born in Country
+
+modela <- lm(yearsCity ~ age + bornCntr , data = cleanData)
+
+# Display model a summary
+
+summary(modela)
+
+# Multiple Linear Regression Model b
+# Outcome: Years lived in the city
+# 1st Predictor: Age 
+# 2nd Predictor: Born in Country
+# 3rd Predictor: Education Years
+
+modelb <- lm(yearsCity ~ age + bornCntr + eduYears , data = cleanData)
+
+# Display model b summary
+
+summary(modelb)
+
+# Multiple Linear Regression Model c
+# Outcome: Years lived in the city
+# 1st Predictor: Age 
+# 2nd Predictor: Born in Country
+# 3rd Predictor: Trust in Municipility
+
+modelc <- lm(yearsCity ~ age + bornCntr + trustMun, data = cleanData)
+
+# Display model c summary
+
+summary(modelc)
+
+# Multiple Linear Regression Model d
+# Outcome: Years lived in the city
+# 1st Predictor: Age 
+# 2nd Predictor: Born in Country
+# 3rd Predictor: Publlic Transport
+
+modeld <- lm(yearsCity ~ age + bornCntr + evalTran, data = cleanData)
+
+# Display model d summary
+
+summary(modeld)
+
+# Multiple Linear Regression Model e
+# Outcome: Years lived in the city
+# 1st Predictor: Age 
+# 2nd Predictor: Born in Country
+# 3rd Predictor: City Name
+
+modele <- lm(yearsCity ~ age + bornCntr + city, data = cleanData)
+
+# Display model e summary
+
+summary(modele)
+
+# Multiple Linear Regression Model f
+# Outcome: Years lived in the city
+# 1st Predictor: Age 
+# 2nd Predictor: Born in Country
+# 3rd Predictor: Air Quality
+
+modelf <- lm(yearsCity ~ age + bornCntr + airQual, data = cleanData)
+
+# Display model f summary
+
+summary(modelf)
+
+# modelg: Model without interaction
+modelg <- lm(
+  yearsCity ~ age + bornCntr +
+    eduYears + evalTran + trustMun,
+  data = cleanData
+)
+
+# model_final: Final model with interaction term
+model_final <- lm(
+  yearsCity ~ age + bornCntr +
+    eduYears + evalTran + trustMun*eduYears,
+  data = cleanData
+)
+```
+
+## Model Fit and Comparison
+
+```{r}
+#| message: false
+
+#Modal Comparison
+
+AICvalues <- rbind(AIC(modelg), AIC(model_final))
+BICvalues <- rbind(BIC(modelg), BIC(model_final))
+MSEvalues <- rbind(mean(modelg$residuals^2), 
+                   mean(model_final$residuals^2))
+
+modelfitvalues <- cbind(AICvalues, BICvalues, MSEvalues)
+rownames(modelfitvalues) <- c("modelg", "model_final")
+colnames(modelfitvalues) <- c("AIC", "BIC", "MSE")
+modelfitvalues 
+
+# AIC Interpretation
+# The model with the interaction term has a lower AIC value (6614.74) than the model without the interaction term (6618.69). This suggests that the model with the interaction provides a better balance between model fit and complexity. Therefore, AIC favours the model with the interaction term.
+
+# BIC Interpretation
+# The model with the interaction term has a lower AIC value (6614.74) than the model without the interaction term (6618.69). This suggests that the model with the interaction provides a better balance between model fit and complexity. Therefore, AIC favours the model with the interaction term.
+
+# MSE Interpretation
+# The model with the interaction term has a lower MSE value (179.87) than the model without the interaction term (181.17). This means that the model with the interaction has slightly smaller prediction errors. Therefore, MSE favours the model with the interaction term.
+
+# Deviance test (ANOVA)
+anova(modelg, model_final)
+
+# The ANOVA comparison showed that adding the interaction term significantly improved the model (F = 5.92, p = 0.015). Since the p-value is lower than 0.05, the improvement is statistically significant. This suggests that the relationship between trust in the municipality and years lived in a city depends on education years.
+
+# Overall, three out of the four comparison methods favour the model with the interaction term. AIC and MSE show better results for this model, and the ANOVA comparison shows a statistically significant improvement. However, BIC slightly favours the model without the interaction term. Based on these results, the model with the interaction term can be selected, while keeping in mind that BIC favours the simpler model.
+
+summary(model_final)
+
+# Create a dataset of predicted values for model g by taking the outcome variable yearsCity and the fitted.values from the model.
+predvals1           <- cbind(cleanData$yearsCity, modelg$fitted.values)
+colnames(predvals1) <- c("observed", "predicted")
+predvals1           <- as.data.frame(predvals1)
+
+#Create an observed vs. predicted plot for model g.
+obspred1 <- ggplot(data = predvals1, aes(x = observed, y = predicted)) +
+  geom_segment(aes(xend = observed, yend = observed), col = "red") +
+  geom_abline(slope = 1, intercept = 0, col = "blue") +
+  geom_point() +
+  ggtitle("Observed vs. Predicted - model g")
+
+# Create a dataset of predicted values for model_final by taking the outcome variable yearsCity and the fitted.values from the model.
+predvals2 <- cbind(cleanData$yearsCity, model_final$fitted.values)
+colnames(predvals2) <- c("observed", "predicted")
+predvals2 <- as.data.frame(predvals2)
+
+#Create an observed vs. predicted plot for model_final
+obspred2 <- ggplot(data = predvals2, aes(x = observed, y = predicted)) +
+  geom_segment(aes(xend = observed, yend = observed), col = "red") +
+  geom_abline(slope = 1, intercept = 0, col = "blue") +
+  geom_point() +
+  ggtitle("Observed vs. Predicted - model_final")
+
+# load the gridExtra package to be ale to use grid.arrange() function which is used to combine two plots in one figure.
+library(gridExtra)
+#Combine the two plots in one figure using the grid.arrange() function.
+grid.arrange(obspred1, obspred2, ncol = 2)
+
+# Compare the two plots and discuss the fit of the models based on what you see in the plots.
+# Below, the observed vs. predicted plots for both model g (1 predictor) and model_final are shown. In the second plot, it can be seen that most of the red lines are slightly shorter, indicating less error, a lower sum of squares, and thus a better fit.
+```
+
+## **Assumptions**
+
+- Working Group-Week4 -Instructions
+- Check Assumptions & Diagnostics: After you finalize the model, check the following assumptions and diagnose the violations:
+- Violation found? **Act upon it** and/or **reflect** on what it means for your results
+- Report **what** you changed and **why**
+- Give a **substantive** interpretation: what do the coefficients mean in the context of your data and variables?
+
+### Linear in the parameters
+
+```{r}
+#| message: false
+
+#Model assumptions
+
+# 1. Linear in the parameters
+# Check the linearity of the continuous predictors
+ggplot(cleanData, aes(x = age, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(se = FALSE) +
+  theme_minimal()
+
+ggplot(cleanData, aes(x = eduYears, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(se = FALSE) +
+  theme_minimal()
+
+ggplot(cleanData, aes(x = trustMun, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(se = FALSE) +
+  theme_minimal()
+
+ggplot(cleanData, aes(x = evalTran, y = yearsCity)) +
+  geom_point() +
+  geom_smooth(se = FALSE) +
+  theme_minimal()
+
+# VIOLATION: education in years does not have linearity therefore, alog -tranformation needs to be applied. How?
+
+
+# Is there a vialation and how to solve?
+# A log-transformation can be applied to a predictor to improve linearity if there is an vialation.
+# How to interpret:
+# A random distribution of residuals around zero is desirable.
+# A clear curve or pattern may indicate that the linear model does not adequately describe the relationship.
+```
+
+### Full rank
+
+No predictor is a linear combination of others
+
+```{r}
+#| message: false
+
+#load the regclass package for VIF() function that is used to calculate VIF scores
+library(regclass)
+
+# 2. Predictor matrix full rank
+# Check the number of observations and predictors. Please note that N should be higher than P.(Check if N>P)
+nrow(cleanData) - length(coef(model_final))
+
+
+# Calculate VIF values to check for multicollinearity
+model_final %>%
+  VIF()
+
+# VIOLATION FOUND as the VIF scores of trustMun and interaction term (trustMun * eduYears ) are higher than 10.
+
+# Is there a vialation and how to solve?
+# Highly correlated predictors can be excluded from the model to reduce multicollinearity if there is a vialotion .
+# How to interpret:
+# VIF = 1: No correlation with other predictors.
+# VIF between 1 and 5: Generally acceptable.
+# VIF above 5: Possible multicollinearity problem.
+# VIF above 10: Serious multicollinearity concern.
+
+# SOLUTION to VIF SCORE VIOLATION:
+# Centreer eduYears en trustMun rond hun gemiddelde (optioneel)
+cleanData <- cleanData |>
+  mutate(
+    eduYears_c = eduYears - mean(eduYears),
+    trustMun_c = trustMun - mean(trustMun)
+  )
+
+model_final_centered <- lm(
+  yearsCity ~ age + bornCntr + eduYears_c + evalTran + trustMun_c * eduYears_c,
+  data = cleanData
+)
+
+model_final_centered %>%
+  VIF()
+
+# Compare both models and interpret which model is better and why?
+# VIF values of model_final_centered are lower than the ones of model_final.Therefore, our new final model became model_final_centered adn the following steps will be appllied on this model.
+```
+
+### Exogenous predictors
+
+```{r}
+# 3. Exogenous predictors
+# Check exogeneity based on the research design and theoretical assumptions.
+
+# Is there a vialation and how to solve?
+# Violating this assumption results in biased regression coefficient estimates.
+```
+
+### Constant error variance
+
+```{r}
+# 4. Constant, finite error variance (Homoscedasticity)
+# Check whether the error variance is constant
+model_final %>%
+  plot(1)
+
+# there is a violation but we do not know to solve?
+# Is there a vialation and how to solve?
+# Violating this assumption results in biased standard errors.
+# A transformation of the variables may help to reduce heteroscedasticity.
+```
+
+### Uncorrelated errors
+
+serial dependence, clustering
+
+```{r}
+# 5. Independent errors
+# Check error independence based on the data structure and research design.
+
+# Is there a vialation and how to solve?
+# Temporal dependence can be checked using autocorrelation, while clustered data can be examined using ICC.
+# Multilevel models can account for clustered data, while time-series models can account for temporal dependence.
+```
+
+### Normally distributed errors
+
+```{r}
+# 6. Normally distributed errors
+# Check whether the residuals are normally distributed
+model_final %>%
+  plot(2)
+
+# Is there a vialation and how to solve?
+# Normality is more important in small samples and for calculating prediction intervals.
+# A transformation of the outcome variable may improve the normality of the residuals.
+```
+
+## **Influential observations**
+
+- Working Group-Week4 -Instructions
+
+- Check Assumptions & Diagnostics: After you finalize the model, check the following influential observations and diagnose the violations:
+
+- Violation found? **Act upon it** and/or **reflect** on what it means for your results
+
+  Report **what** you changed and **why**
+
+  Give a **substantive** interpretation: what do the coefficients mean in the context of your data and variables?
+
+### Outliers
+
+```{r}
+# 1. Outliers
+# Identify potential outliers using studentized residuals
+model_final %>%
+  rstudent() %>%
+  plot()
+
+# Is there a vialation and how to solve?
+# Observations with extreme studentized residuals may indicate potential outliers.
+# Potential outliers should be investigated before deciding whether to remove them.
+```
+
+### High leverage
+
+```{r}
+# 2. High-leverage observations
+# Identify observations with high leverage values
+model_final %>%
+  hatvalues() %>%
+  plot()
+
+# Is there a vialation and how to solve?
+# Observations with high leverage have unusual predictor values but are not necessarily problematic.
+# High-leverage observations should be investigated for their influence on the model.
+```
+
+### Cook's Distance
+
+Influence of the model
+
+```{r}
+# 3. Influence on the model – Cook's distance
+# Check the influence of observations using Cook's distance
+model_final %>%
+  cooks.distance() %>%
+  plot()
+
+# Is there a vialation and how to solve?
+# Observations with high Cook's distance may have a substantial influence on the model.
+# Influential observations should be investigated and the model can be refitted after removing problematic observations.
+```
+
+### DFBETAS
+
+```{r}
+# 4. DFBETAS
+# Check the influence of observations on the intercept
+plot(dfbetas(model_final)[,1],
+     main = "Intercept")
+
+# Check the influence of observations on the slope
+plot(dfbetas(model_final)[,2],
+     main = "Slope")
+
+# Is there a vialation and how to solve?
+# Observations with extreme DFBETAS values may strongly influence individual regression coefficients.
+# Influential observations should be investigated and their impact on the regression coefficients should be evaluated
+
+# Observation number 438 can be an outlier as seen as outliner more than oner graps in the influence of the model graphs. 
+
+# We are not sure if the observation number 438, Noor told us it is an gre area. Teherefore, first we will exclude this observation form the model then compare it to the one without excluding it. If there is no big difference we will use the data includes the result of the observation number 438 as heer is no big difference. If there si a big difference we will interpret the both case. 
+
+# Remove the observation 438 from the dataset
+cleanData2 <- cleanData[-438,]
+
+# Create a new model after removing observation 438
+
+model_final_observation_removed <- lm(
+  yearsCity ~ age + bornCntr + eduYears_c + evalTran + trustMun_c * eduYears_c,
+  data = cleanData2
+)
+
+# Compare both models 
+summary(model_final_centered)
+summary(model_final_observation_removed)
+
+#interpret which model is better and why?
+
+```
+
+# Conclusion
+
+- Go back to your **research question(s)**: what is the answer?
+
+- Answer to the research question.
