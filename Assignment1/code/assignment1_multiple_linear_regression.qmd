@@ -809,11 +809,7 @@ summary(model6)
 
 The summary of Model 6 shows the following results:
 
-The estimated coefficient for cityParis is 0.6912. This means that people living in Paris are expected to have lived in the city approximately 0.69 years longer than people living in Munich, on average.
-
-The p-value is 0.605, which is higher than significance level alpha = 0.05. Therefore, this association is NOT statistically significant.
-
-The R-squared value is 0.0003267. This means that the model explains approximately 0.03267% of the variation in years lived in the city. Therefore, city name alone does not explain the variation in the number of years respondents have lived in the city.
+The estimated coefficient for cityParis is 0.6912. However, the p-value is 0.605, which is higher than significance level alpha = 0.05. Therefore, this association is NOT statistically significant. 
 
 **Simple Linear Regression Model 7: Air Quality**
 
@@ -831,11 +827,7 @@ summary(model7)
 
 The summary of Model 7 shows the following results:
 
-The estimated coefficient for airQual is 0.02104.This means that when satisfaction with air quality increases by one unit, the number of years a person has lived in the city is expected to increase by approximately 0.02 years, on average.
-
-The p-value is 0.937, which is much higher than significance level alpha = 0.05. Therefore, this association is NOT statistically significant.
-
-The R-squared value is 0.000007618. This means that the model explains approximately 0.00076% of the variation in years lived in the city. Therefore, air quality satisfaction alone does not explain the variation in the number of years respondents have lived in the city.
+The estimated coefficient for airQual is 0.02104. Since the p-value is 0.937, which is much higher than significance level alpha = 0.05. Therefore, this association is NOT statistically significant. 
 
 ## Multiple Linear Regression
 
