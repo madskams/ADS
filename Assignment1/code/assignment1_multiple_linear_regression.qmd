@@ -1111,8 +1111,8 @@ Influence measures come in two sorts: Cook’s distance checks for influential o
 model_final_centered %>%
   cooks.distance() %>%
   plot()
-
-# Observations 438 and 421 have relatively large Cook's distance values, suggesting that they may influence the fitted model. We investigate their coefficient-specific influence using DFBETAS as well.
+which.max(cooks.distance(model_final_centered))
+# Observations 438 and 424 have relatively large Cook's distance values, suggesting that they may influence the fitted model. We investigate their coefficient-specific influence using DFBETAS as well.
 ```
 
 #### DFBETAS
@@ -1127,7 +1127,7 @@ plot(dfbetas(model_final_centered)[, "age"],
      main = "DFBETAS: Age coefficient")
 
 # Observations 438 and 421 stand out in the influence diagnostics. We conduct a sensitivity analysis by temporarily excluding these two original row numbers.
-cleanData3 <- cleanData[-c(421, 438), ]
+cleanData3 <- cleanData[-c(424, 438), ]
 
 # Refit the centred interaction model after excluding the two flagged observations.
 
@@ -1155,7 +1155,7 @@ Country of birth is also significantly associated with the outcome (estimated co
 
 Public transport evaluation has a negative and statistically significant association with years lived in the city (estimated coefficient b = -0.59349, p-value = 0.00367). This means that a one-point increase in the transport evaluation score is associated with approximately 0.59 fewer years lived in the city, after adjusting for the other predictors.
 
-The model also shows a statistically significant interaction between education years and trust in the municipality (estimated coefficient b = -0.10640, p-value = 0.01519). This indicates that the association between education years and years lived in the city changes depending on the level of trust in the municipality. In the centered model, years of education has a negative and statistically significant association with years lived in the city at the average level of trust (estimated coefficient b = -0.48, p-value \< 0.001). This means that the association between education and years lived in the city becomes more negative as trust in the municipality increases.
+The model also shows a statistically significant interaction between education years and trust in the municipality (estimated coefficient b = -0.10640, p-value = 0.01519). This indicates that the association between the level of trust in the municipality  and years lived in the city changes depending on education years. This means that the association between trust in the municipality and years lived in the city becomes more negative as education years increase.
 
 The final model explains approximately 49.1% of the variation in years lived in the city (R-squared = 0.4911; adjusted R-squared = 0.4873). The comparison with the model without the interaction term also showed that adding the interaction significantly improved the model (F = 5.9189, p-value = 0.01519).
 
