@@ -1118,7 +1118,7 @@ plot(dfbetas(model_final_centered)[, "(Intercept)"],
 plot(dfbetas(model_final_centered)[, "age"],
      main = "DFBETAS: Age coefficient")
 
-# Observations 438 and 421 stand out in the influence diagnostics. We conduct a sensitivity analysis by temporarily excluding these two original row numbers.
+# Observations 438 and 424 stand out in the influence diagnostics. We conduct a sensitivity analysis by temporarily excluding these two original row numbers.
 cleanData3 <- cleanData[-c(424, 438), ]
 
 # Refit the centred interaction model after excluding the two flagged observations.
@@ -1137,7 +1137,7 @@ summary(model_final_observation_removed)
 
 # Conclusion
 
-As mentioned in the introduction section , our research question was: *""What factors influence the number of years a person has lived in a city?*"*.*
+As mentioned in the introduction section , our research question was: *"What factors influence the number of years a person has lived in a city?"*.
 
 The final multiple regression model shows that some personal characteristics and opinions about the city are associated with the number of years people have lived there.
 
