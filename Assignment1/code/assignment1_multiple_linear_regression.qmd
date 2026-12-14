@@ -839,7 +839,7 @@ Age showed the strongest association in the simple regression analyses, so it wa
 In a multiple linear regression model, each coefficient describes the association between a predictor and the outcome while holding the other predictors constant.
 
 ```{r}
-# modelg: Model without interaction
+# Create a model and store it as modelg: It is a Model without interaction term
 modelg <- lm(
   yearsCity ~ age + bornCntr +
     eduYears + evalTran + trustMun,
@@ -851,7 +851,7 @@ summary(modelg)
 
 # bornCntr` is the reference category. Holding the other predictors constant, respondents not born in the country are predicted to have lived in the city 6.91 fewer years (p < 0.001). The coefficient for age is positive (0.742, p < 0.001), while education years (-0.446, p < 0.001) and public transport evaluation (-0.586, p = 0.004) have negative associations. Trust in the municipality is not statistically significant (p = 0.882). The model explains 48.7% of the variation in years lived in the city (adjusted R-squared = 0.484).
 
-# model_final: Final model with interaction term
+# Create a model and store it as model_final: It is a model with interaction term
 model_final <- lm(
   yearsCity ~ age + bornCntr +
     eduYears + evalTran + trustMun*eduYears,
@@ -892,7 +892,7 @@ modelfitvalues
 
 # The interaction model has a lower AIC (6616.74) than modelg (6620.69), so AIC favours the interaction model. Its MSE is also slightly lower (179.87 compared with 181.17), indicating a small reduction in average squared residual error. BIC is slightly lower for modelg (6653.67 compared with 6654.43), so BIC favours the simpler model.
 
-# Deviance test (ANOVA)
+# Apply Deviance test (ANOVA)
 anova(modelg, model_final)
 
 # The ANOVA comparison indicates that adding the interaction significantly improves model fit, F(1, 815) = 5.92, p = 0.015. This provides evidence that the association between trust in the municipality and years lived in the city varies with education years.
@@ -1004,18 +1004,20 @@ model_final %>%
 
 # The VIF values for trustMun (14.36) and the interaction term (19.12) exceed 10, indicating high multicollinearity. We centre both variables around their means to reduce this non-essential collinearity.
 
-# Mean-centre education years and trust in the municipality before creating the interaction term.
+# Center the education and municipality trust variables by subtracting their means.
 cleanData <- cleanData |>
   mutate(
-    eduYears_c = eduYears - mean(eduYears),
-    trustMun_c = trustMun - mean(trustMun)
+    eduYears_c = eduYears - mean(eduYears),   # Center education years
+    trustMun_c = trustMun - mean(trustMun)    # Center municipality trust
   )
 
+# Fit the final multiple regression model using centered variables.
 model_final_centered <- lm(
   yearsCity ~ age + bornCntr + eduYears_c + evalTran + trustMun_c * eduYears_c,
   data = cleanData
 )
 
+# Check multicollinearity using VIF (Variance Inflation Factor).
 model_final_centered %>%
   VIF()
 
@@ -1107,6 +1109,7 @@ model_final_centered %>%
   cooks.distance() %>%
   plot()
 which.max(cooks.distance(model_final_centered))
+
 # Observations 438 and 424 have relatively large Cook's distance values, suggesting that they may influence the fitted model. We investigate their coefficient-specific influence using DFBETAS as well.
 ```
 
