@@ -163,21 +163,21 @@ tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 
 kable(data.frame(
-  `Data points`  = sum(!is.na(x)),
-  Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = quantile(x, na.rm = TRUE)[2],
+  `Data points`  = length(x),
+  Minimum        = min(x),
+  `1st quartile` = quantile(x)[2],
   Mode           = mode_x,
-  Median         = median(x, na.rm = TRUE),
-  Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
-  Maximum        = max(x, na.rm = TRUE),
-  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  Median         = median(x),
+  Mean           = mean(x),
+  `3rd quartile` = quantile(x)[4],
+  Maximum        = max(x),
+  `Std. Dev.`    = sd(x),
   check.names = FALSE
 ), digits = 2, row.names = FALSE, caption = "Years lived in the city") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-What we see is a positively skewed distribution, in which more than half of the respondents have a residence time shorter than 27 years. The asymmetry is also visible in the median being lower than the mean. There is a good range of residence times, spanning human lifetimes.
+What we see is a positively skewed distribution, with several distinguishable humps. The first two humps comprise a majority of the respondents. We could state that more than half of the respondents have a residence time shorter than 27 years. This is made clear by the median being 25. The asymmetry is also visible in the median being lower than the mean. There is a good range of residence times, spanning human lifetimes, since the minimum is 1 and the maximum is 90.
 
 ### City of residence
 
@@ -209,7 +209,7 @@ kable(tab, row.names = FALSE, caption = "Respondents per City of residence") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-There are more respondents to the survey who live in Munich. However, the skewed distribution is expected not to have too much of a difference for the analysis.
+There are more respondents to the survey who live in Munich, almost 1,5 times the amount of Parisian respondents. However, the skewed distribution is expected not to have too much of a difference for the analysis, since both groups are represented well enough, numbers concerned.
 
 ### Born in country of residence
 
@@ -241,7 +241,7 @@ kable(tab, row.names = FALSE, caption = "Respondents per Born in country of resi
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-As can be seen in the table and graph above, a large portion of the respondents is born in their country of residence.
+As can be seen in the table and graph above, a large portion of the respondents is born in their country of residence. Still, the residents who are born in foreign countries are a vast minority, since 111 respondents are foreign-born, against 711 who are native-born.
 
 ### Years of education
 
@@ -271,21 +271,21 @@ tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 
 kable(data.frame(
-  `Data points`  = sum(!is.na(x)),
-  Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = quantile(x, na.rm = TRUE)[2],
+  `Data points`  = length(x),
+  Minimum        = min(x),
+  `1st quartile` = quantile(x)[2],
   Mode           = mode_x,
-  Median         = median(x, na.rm = TRUE),
-  Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
-  Maximum        = max(x, na.rm = TRUE),
-  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  Median         = median(x),
+  Mean           = mean(x),
+  `3rd quartile` = quantile(x)[4],
+  Maximum        = max(x),
+  `Std. Dev.`    = sd(x),
   check.names = FALSE
 ), digits = 2, row.names = FALSE, caption = "Years of education") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-We can clearly see that the amount of years of education is normally distributed around 16 to 17 years of education. The largest portion of the data is also clustered around this amount of education. Only a few have had less than 10 years of education, or more than 22.
+We can clearly see that the amount of years of education is normally distributed around the mean of 16.48 years of education. Since the first and third quartiles are not differing much (15 and 19), most people have had the same amount of schooling in years. However, since the minimum is 0, there are respondents without any schooling.
 
 ### Age
 
@@ -315,15 +315,15 @@ tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 
 kable(data.frame(
-  `Data points`  = sum(!is.na(x)),
-  Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = quantile(x, na.rm = TRUE)[2],
+  `Data points`  = length(x),
+  Minimum        = min(x),
+  `1st quartile` = quantile(x)[2],
   Mode           = mode_x,
-  Median         = median(x, na.rm = TRUE),
-  Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
-  Maximum        = max(x, na.rm = TRUE),
-  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  Median         = median(x),
+  Mean           = mean(x),
+  `3rd quartile` = quantile(x)[4],
+  Maximum        = max(x),
+  `Std. Dev.`    = sd(x),
   check.names = FALSE
 ), digits = 2, row.names = FALSE, caption = "Age") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
@@ -361,15 +361,15 @@ tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 
 kable(data.frame(
-  `Data points`  = sum(!is.na(x)),
-  Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = quantile(x, na.rm = TRUE)[2],
+  `Data points`  = length(x),
+  Minimum        = min(x),
+  `1st quartile` = quantile(x)[2],
   Mode           = mode_x,
-  Median         = median(x, na.rm = TRUE),
-  Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
-  Maximum        = max(x, na.rm = TRUE),
-  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  Median         = median(x),
+  Mean           = mean(x),
+  `3rd quartile` = quantile(x)[4],
+  Maximum        = max(x),
+  `Std. Dev.`    = sd(x),
   check.names = FALSE
 ), digits = 2, row.names = FALSE, caption = "Evaluation of public transport") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
@@ -405,21 +405,21 @@ tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 
 kable(data.frame(
-  `Data points`  = sum(!is.na(x)),
-  Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = quantile(x, na.rm = TRUE)[2],
+  `Data points`  = length(x),
+  Minimum        = min(x),
+  `1st quartile` = quantile(x)[2],
   Mode           = mode_x,
-  Median         = median(x, na.rm = TRUE),
-  Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
-  Maximum        = max(x, na.rm = TRUE),
-  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  Median         = median(x),
+  Mean           = mean(x),
+  `3rd quartile` = quantile(x)[4],
+  Maximum        = max(x),
+  `Std. Dev.`    = sd(x),
   check.names = FALSE
 ), digits = 2, row.names = FALSE, caption = "Evaluation of air quality") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-The distribution is quite normally distributed. Overall, people consider the air quality to be mediocre, not extremely bad, but not extremely good either. The answers are spread out over all the categories.
+The distribution is symmetrically distributed. Overall, people consider the air quality to be mediocre, not extremely bad, but not extremely good either. The answers are spread out over all the categories. This is emphasised by the mode, median and mean being all on the middle of the range.
 
 ### Trust in municipality
 
@@ -449,21 +449,21 @@ tab_x <- table(x)
 mode_x <- as.numeric(names(tab_x)[which.max(tab_x)])
 
 kable(data.frame(
-  `Data points`  = sum(!is.na(x)),
-  Minimum        = min(x, na.rm = TRUE),
-  `1st quartile` = quantile(x, na.rm = TRUE)[2],
+  `Data points`  = length(x),
+  Minimum        = min(x),
+  `1st quartile` = quantile(x)[2],
   Mode           = mode_x,
-  Median         = median(x, na.rm = TRUE),
-  Mean           = mean(x, na.rm = TRUE),
-  `3rd quartile` = quantile(x, na.rm = TRUE)[4],
-  Maximum        = max(x, na.rm = TRUE),
-  `Std. Dev.`    = sd(x, na.rm = TRUE),
+  Median         = median(x),
+  Mean           = mean(x),
+  `3rd quartile` = quantile(x)[4],
+  Maximum        = max(x),
+  `Std. Dev.`    = sd(x),
   check.names = FALSE
 ), digits = 2, row.names = FALSE, caption = "Trust in municipality") |>
   kable_styling(full_width = FALSE, bootstrap_options = c("striped", "hover"))
 ```
 
-The distribution is slightly skewed to the left. Most people trust their municipality sufficient, however, there is a baseline of people distrusting their municipality.
+The distribution is slightly skewed to the left. Most people trust their municipality sufficient, however, there is a baseline of people distrusting their municipality. The mean is however still above the middle.
 
 ## Bivariate relationships
 
@@ -900,7 +900,7 @@ anova(modelg, model_final)
 # Overall, AIC, MSE, and the ANOVA comparison favour the interaction model, whereas BIC slightly favours the simpler model. We therefore retain the interaction model, while acknowledging that the improvement is modest and that BIC does not support adding the interaction.
 ```
 
-## **Residuals: observed vs. predicted**
+## Residuals: observed vs. predicted
 
 The observed-versus-predicted plots compare each respondent's observed outcome with the value predicted by the model. The blue diagonal represents perfect predictions (observed = predicted), and the red segments show the prediction errors. Points closer to the diagonal indicate more accurate fitted values.
 
@@ -1140,7 +1140,7 @@ summary(model_final_observation_removed)
 
 # Conclusion
 
-As mentioned in the introduction section , our research question was: *"What factors influence the number of years a person has lived in a city?"*.
+As mentioned in the introduction section, our research question was: *"What factors influence the number of years a person has lived in a city?"*.
 
 The final multiple regression model shows that some personal characteristics and opinions about the city are associated with the number of years people have lived there.
 
