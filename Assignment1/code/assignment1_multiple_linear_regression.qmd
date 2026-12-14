@@ -19,7 +19,9 @@ format:
 
 # Introduction
 
-The dataset used in this assignment is *ICOS Cities Wave 3 edition 2.0* (`icosw3e02_0`), obtained from the [European Social Survey (ESS) Data Portal](https://ess.sikt.no/en/datafile/f3d3917b-f27b-4d46-86aa-bf9978fb3041?tab=0&elems=de8336de-0a0c-41d5-83ee-01599b41240a). This research was conducted by the European Social Survey (ESS) in 2023 and 2024. The respondents are inhabitants of either Munich or Paris. The surveys main focus is climate change, but next to that all kind of questions are asked about satisfaction with their city and society, energy consumption, transportation, and politics. Combined with background questions about respondents way of living and societal status, the reasearch aims to measure the public opinion on environmental issues and green policies. The research is conducted in three waves, of which our dataset was the third wave. This wave was surveyed in 2024.
+The dataset used in this assignment is *ICOS Cities Wave 3 edition 2.0* (`icosw3e02_0`), obtained from the [European Social Survey (ESS) Data Portal](https://ess.sikt.no/en/datafile/f3d3917b-f27b-4d46-86aa-bf9978fb3041?tab=0&elems=de8336de-0a0c-41d5-83ee-01599b41240a). The dataset is included in the `data` folder of the ZIP archive submitted alongside this report.
+
+This research was conducted by the European Social Survey (ESS) in 2023 and 2024. The respondents are inhabitants of either Munich or Paris. The surveys main focus is climate change, but next to that all kind of questions are asked about satisfaction with their city and society, energy consumption, transportation, and politics. Combined with background questions about respondents way of living and societal status, the research aims to measure the public opinion on environmental issues and green policies. The research is conducted in three waves, of which our dataset was the third wave. This wave was surveyed in 2024.
 
 Based on multiple questioned parameters in this dataset, the following research question was formulated:
 
@@ -51,13 +53,14 @@ The selected variables are described below:
 
 # Data Processing
 
-The data processing procedure consisted of several steps to prepare the dataset for analysis. First, the raw data was downloaded in CSV format and saved in the `data` folder. Next, the dataset was imported into R. The variables needed for the research question were selected and renamed for easier interpretation. Missing values were recoded as `NA`, and the respondent's age was calculated using their year of birth. Categorical variables were converted into factors, and observations containing missing values were removed. Finally, the cleaned dataset was saved and prepared for the subsequent analysis.
+The data processing procedure consisted of several steps to prepare the dataset for analysis. First, the raw data was downloaded in CSV format and saved in the `data` folder. Next, the dataset was imported into R. The variables needed for the research question were selected and renamed for easier interpretation. Missing values were re-coded as `NA`, and the respondent's age was calculated using their year of birth. Categorical variables were converted into factors, and observations containing missing values were removed. Finally, the cleaned dataset was saved and prepared for the subsequent analysis.
 
 ```{r}
 #| message: false
 #| warning: false 
 
 # Load the required packages
+
 library(tidyverse)  # Used to clean, transform, analyse, and visualise the dataset.
 library(here)       # Used to manage file paths and locate the dataset.
 library(knitr)      # Used to create well formatted tables in the report.
@@ -130,11 +133,11 @@ saveRDS(
 
 ## Univariate relationships
 
-Univariate relationships investigate one variable at a time.We looked at distributions and descriptive statistics of the variables we will use. We used means, standard deviations and histograms for continuous variables, while frequency tables and bar charts are used for categorical variables.
+Univariate relationships investigate one variable at a time. We looked at distributions and descriptive statistics of the variables we will use. We used means, standard deviations and histograms for continuous variables, while frequency tables and bar charts are used for categorical variables.
 
 ### Years lived in the city
 
-The main variable `w3livedig` represents the amount of years a respondent has lived in their place of residency. We want to predict this variable, it is the outcome of our linear regression model. The variable is of type integer.
+The outcome variable `w3livedig` represents the amount of years a respondent has lived in their place of residency. We want to predict this variable, it is the outcome of our linear regression model. The variable is of type integer.
 
 ```{r}
 #| echo: true
@@ -464,11 +467,11 @@ The distribution is slightly skewed to the left. Most people trust their municip
 
 ## Bivariate relationships
 
-Scatter plots and correlations are used to show relationships between continuous variables, while Box Plots and Group Means are used to show the relationships between categorical and continuous variable.
+We examined the bivariate relationship between the outcome variable (years lived in the city) and each of the six predictors separately. Scatter plots and correlations are used to show relationships between continuous variables, while Box Plots and Group Means are used to show the relationships between categorical and continuous variable.
 
 ### Years lived in the city by City of residence
 
-Box plot and group means are used to show the bivariaterelationships between categorical (City of residence) and continuous variable (Years lived in the city).
+Box plot and group means are used to show the bivariate relationships between categorical (City of residence) and continuous variable (Years lived in the city).
 
 ```{r}
 #| echo: true
@@ -1074,7 +1077,7 @@ model_final_centered %>%
   rstudent() %>%
   plot()
 
-# Observations 438 and 421 stand out in the studentized-residual plot and may be potential outliers. We examine their leverage and influence before deciding whether they should be retained.
+# Observations 438 and 424 stand out in the studentized-residual plot and may be potential outliers. We examine their leverage and influence before deciding whether they should be retained.
 ```
 
 ### High leverage
@@ -1087,7 +1090,7 @@ model_final_centered %>%
   hatvalues() %>%
   plot()
 
-# Observations 438 and 421 appear to have relatively high leverage. High leverage alone does not mean that an observation is influential, so we also inspect Cook's distance and DFBETAS.
+# Observations 438 and 424 appear to have relatively high leverage. High leverage alone does not mean that an observation is influential, so we also inspect Cook's distance and DFBETAS.
 ```
 
 ### Influence on the model
@@ -1153,6 +1156,6 @@ The final model explains approximately 49.1% of the variation in years lived in 
 
 The diagnostic checks suggest that centering the interacting predictors reduced multicollinearity between the predictors and the interaction term. The residual plots provided broadly acceptable, although not perfect, evidence for the other model assumptions. The influential-observation sensitivity analysis did not lead us to remove the flagged observations.
 
-Air quality and city name were not included in the final multiple regression model. In the separate simple regression analysis, air quality was not statistically significant (estimated coefficient b = 0.02104, p-value = 0.937). Therefore, this analysis did not provide evidence of an association between air quality evaluation and years lived in the city. The conclusions from the final model apply only to the predictors included in that model and should not be interpreted as fully adjusted results for all variables in the original research question.
+Air quality and city were not included in the final multiple regression model because they were not statistically significant in the separate simple regression analyses. These analyses therefore provided no evidence of an association between air quality evaluation or city and the number of years lived in the city. The conclusions from the final model apply only to the predictors included in that model and should not be interpreted as fully adjusted results for all variables in the original research question.
 
 Overall, the results suggest that age, country of birth, public transport evaluation, and the interaction between education and trust in the municipality are associated with the number of years people have lived in a city. However, these results show associations rather than cause-and-effect relationships. Therefore, we cannot conclude that these factors directly cause people to live in a city for more or fewer years.
