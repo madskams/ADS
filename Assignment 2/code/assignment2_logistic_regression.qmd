@@ -1,0 +1,22 @@
+---
+title: "Assignment2: Logistic Regression"
+author:
+  - name: "Tolina Addisu"
+  - name: "Kübra Alışkan"
+  - name: "Mads Kamst"
+  - name: "Marnix van Luik"
+format: revealjs
+editor: visual
+---
+
+# Introduction
+
+```{r}
+
+```
+
+# Data processing
+
+```{r}
+
+```
