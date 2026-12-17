@@ -18,5 +18,55 @@ editor: visual
 # Data processing
 
 ```{r}
+#| echo: true
+#| message: false
+#| warning: false
 
+# Load required packages
+library(tidyverse)
+library(here)
+library(regclass)
+library(knitr)
+
+# Import raw dataset
+rawData <- read.csv(here("data", "icosw3e02_0.csv"))
+
+# Custom function to recode missing values
+recodeMissing <- function(x, missCodes) {
+  ifelse(x %in% missCodes, NA, x)
+}
+
+# Clean and prepare dataset for logistic regression
+cleanData <- rawData |>
+  select(
+    ggeLife   = w3ggelife,
+    birthYear = w3yrbrn,
+    eduYears  = w3eduyrs,
+    incSource = w3hincsrca,
+    gender    = w3gndr,
+    city      = city
+  ) |>
+  mutate(
+    ggeLife   = recodeMissing(ggeLife, c(9, 99)),
+    birthYear = recodeMissing(birthYear, 9999),
+    eduYears  = recodeMissing(eduYears, 99),
+    incSource = recodeMissing(incSource, 99),
+    gender    = recodeMissing(gender, c(9, 99)),
+    age       = 2024 - birthYear,
+    # Binary outcome: 0 = No (code 2), 1 = Yes (code 1)
+    ggeLife   = factor(ggeLife, levels = c(2, 1), labels = c("No", "Yes")),
+    gender    = factor(gender, levels = c(1, 2), labels = c("Male", "Female")),
+    city      = factor(city),
+    # Group sparse income categories to prevent separation
+    incSource = case_when(
+      incSource == 1 ~ "Wages/Salaries",
+      incSource == 4 ~ "Pensions",
+      !is.na(incSource) ~ "Self-employed/Other"
+    ) |> factor()
+  ) |>
+  select(-birthYear) |>
+  na.omit()
+
+saveRDS(cleanData, here("data", "cleanData_logistic.rds"))
+dim(cleanData)
 ```
