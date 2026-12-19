@@ -73,7 +73,7 @@ dim(cleanData)
 # Relationship between change in life style (to slow down greenhouse gas emissions) and age using histogram and density plot.
 cleanData %>% ggplot(aes(age, fill = ggeLife)) + geom_histogram(colour = "white") + labs(x = "Age", y = "Count") +  facet_wrap(~ggeLife) + theme_bw()
 cleanData %>% ggplot(aes(age, color = ggeLife, fill = ggeLife)) + geom_density(alpha = 0.5) + theme_bw()
-# The distributions seems to be more normally or evenly distributed for those who changed their life style. Besides,young respondents have more change in their style of life than older respondents. 
+# The distribution of age seems to be more normally distributed for those who changed their life style. Besides,younger respondents have more change in their life style than older respondents. 
 # Relationship between change in life style (to slow down greenhouse gas emissions) and age
 
 # Relationship between years of education and change in life style (to slow down greenhouse gas emissions) using histogram and density plot.
