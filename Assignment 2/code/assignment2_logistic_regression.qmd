@@ -70,3 +70,52 @@ cleanData <- rawData |>
 saveRDS(cleanData, here("data", "cleanData_logistic.rds"))
 dim(cleanData)
 ```
+# Relationship between change in life style (to slow down greenhouse gas emissions) and age using histogram and density plot.
+cleanData %>% ggplot(aes(age, fill = ggeLife)) + geom_histogram(colour = "white") + labs(x = "Age", y = "Count") +  facet_wrap(~ggeLife) + theme_bw()
+cleanData %>% ggplot(aes(age, color = ggeLife, fill = ggeLife)) + geom_density(alpha = 0.5) + theme_bw()
+# The distributions seems to be more normally or evenly distributed for those who changed their life style. Besides,young respondents have more change in their style of life than older respondents. 
+# Relationship between change in life style (to slow down greenhouse gas emissions) and age
+
+# Relationship between years of education and change in life style (to slow down greenhouse gas emissions) using histogram and density plot.
+cleanData %>% ggplot(aes(eduYears, fill = ggeLife)) + geom_histogram(colour = "white") + labs(x = "Years of education", y = "Count") +  facet_wrap(~ggeLife) + theme_bw()
+# The distribution of education looks similar for the two groups, whereas respondents with average years of education have more changes in life style (compared with respondents with low or high years of education).
+cleanData %>% ggplot(aes(eduYears, color = ggeLife, fill = ggeLife)) + geom_density(alpha = 0.5) + labs(x = "Years of education", y = "Density") + theme_bw()
+# Relationship between gender and change in style of life using bar plot.
+cleanData %>% ggplot(aes(gender, color = ggeLife, fill = ggeLife)) + geom_bar(position = "dodge") + labs(x = "Gender", y = "Count") + theme_bw()
+# The bar graph shows that females are slightly more likely to have changed their life styles than males. 
+# Using table
+cleanData %$% table(gender, ggeLife) %>% prop.table(margin = 1) %>% round(2)
+# Relationship between source of income and change in style of life using bar plot.
+cleanData %>% ggplot(aes(incSource, color = ggeLife, fill = ggeLife)) + geom_bar(position = "dodge") + labs(x = "Source of Income", y = "Count") + theme_bw()
+
+# Using table
+cleanData %$% table(incSource, ggeLife) %>% prop.table(margin = 1) %>% round(2)
+
+# People whose income sources are wages/salaries are less likely to change their life style.
+
+# Relationship between city and change in style of life using bar plot and table.
+cleanData %>% ggplot(aes(city, color = ggeLife, fill = ggeLife)) + geom_bar(position = "dodge") + labs(x = "City", y = "Count") + theme_bw()
+
+# Using table
+cleanData %$% table(city, ggeLife) %>% prop.table(margin = 1) %>% round(2)
+# Paris residents were more likely to change their life stlye than Munich residents.
+# No predictor model
+model1 <- glm(ggeLife ~ 1, family = binomial, data = cleanData)
+summary(model1)
+# Education years as the only predictor
+model2 <- glm(ggeLife ~ eduYears, family = binomial, data = cleanData)
+summary(model2)
+# Gender as the only predictor
+model3 <- glm(ggeLife ~ gender, family = binomial, data = cleanData)
+summary(model3)
+# City as the only predictor
+model4 <- glm(ggeLife ~ city, family = binomial, data = cleanData)
+summary(model4)
+# Age as the only predictor
+model5 <- glm(ggeLife ~ age, family = binomial, data = cleanData)
+summary(model5)
+# Source of income as the only predictor
+model6 <- glm(ggeLife ~ incSource, family = binomial, data = cleanData)
+summary(model6)
+# Age and city are found to be statistically significant predictors of change in life style.
+```
